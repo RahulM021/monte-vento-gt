@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>connection test</title><pre id="o">running</pre>
+<script type="module">
+import { NetRoom, newCode } from './js/net.js';
+const o = document.getElementById('o'), say = t => o.textContent += '\n' + t, got = {};
+try {
+  const code = newCode(), t0 = performance.now();
+  const h = await NetRoom.open(code, true, { host: true, n: 'A' }, (k, d) => { if (k == 'update' && d.x) got.a = d.x; });
+  say('host connected ms ' + Math.round(performance.now() - t0));
+  const g = await NetRoom.open(code, false, { host: false, n: 'B' }, (k, d) => { if (k == 'update' && d.x) got.b = d.x; });
+  say('guest joined ms ' + Math.round(performance.now() - t0));
+  const lat = []; const timer = setInterval(() => { h.send({ x: performance.now() }); }, 45);
+  let last; for (let i = 0; i < 120; i++) { await new Promise(r => setTimeout(r, 100)); if (got.b && got.b !== last) { last = got.b; lat.push(performance.now() - got.b); } }
+  clearInterval(timer); lat.sort((a, b) => a - b);
+  say('samples ' + lat.length + ' median ms ' + Math.round(lat[lat.length >> 1]) + ' max ' + Math.round(lat.at(-1)));
+  say('direct ' + h.ch.direct() + ' ' + g.ch.direct()); h.leave(); g.leave(); say('done');
+} catch (e) { say('error ' + e.message); }
+</script>
