@@ -1,0 +1,152 @@
+// Car dynamics (player) and rival drivers. Plane coordinates: x east, y north, heading counter-clockwise.
+const G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const SURF = [ // grip, rolling drag (N per kg), bump
+  { mu: 1, drag: 0, bump: 0 }, { mu: .96, drag: .15, bump: .45 }, { mu: .66, drag: 1.2, bump: .22 }, { mu: .60, drag: 5.0, bump: .35 }];
+const GEO = { ax: 1.36, trk: .845, nose: 2.25, half: .93, rf: .345, rr: .358 }; // axle, track and body sizes, overridden per car
+
+export const CARS = {
+  falcata: { name: 'Falcata GT', kind: 'Mid-engine V8', mass: 1270, power: 405, mu: 1.62, aero: 2.25, drag: .60, bias: .455, gears: [2.92, 2.12, 1.66, 1.36, 1.14, .97], final: 4.0, red: 8400, idle: 1300, snd: 'flat8', stat: [84, 82, 90] },
+  brannock: { name: 'Brannock V8', kind: 'Front-engine V8', mass: 1330, power: 448, mu: 1.57, aero: 1.95, drag: .56, bias: .49, gears: [2.75, 2.0, 1.55, 1.26, 1.05, .89], final: 3.75, red: 7300, idle: 1000, snd: 'cross8', stat: [95, 92, 76] },
+  sable: { name: 'Sable RS', kind: 'Rear-engine flat-six', mass: 1215, power: 378, mu: 1.66, aero: 2.15, drag: .58, bias: .42, gears: [3.05, 2.2, 1.72, 1.41, 1.19, 1.02], final: 4.15, red: 9000, idle: 1400, snd: 'flat6', stat: [76, 88, 94] },
+  umbra: { name: 'Umbra LMH', kind: 'Le Mans prototype', mass: 1080, power: 470, mu: 1.74, aero: 3.3, drag: .62, bias: .45, gears: [2.75, 2.02, 1.60, 1.30, 1.08, .92], final: 3.85, red: 8800, idle: 1500, snd: 'v6t', stat: [96, 95, 88], geo: { ax: 1.42, trk: .835, nose: 2.3, half: .94, rf: .35, rr: .355 } },
+  stiletto: { name: 'Stiletto FR', kind: 'Open-wheel formula car', mass: 790, power: 460, mu: 1.86, aero: 3.7, drag: .74, bias: .455, gears: [2.75, 2.05, 1.62, 1.33, 1.12, .96], final: 4.0, red: 11500, idle: 2600, snd: 'v10', cls: 'formula', stat: [98, 100, 100], geo: { ax: 1.56, trk: .80, nose: 2.4, half: .92, rf: .345, rr: .35 } },
+  bronson: { name: 'Bronson 440', kind: 'Classic muscle car', mass: 1540, power: 392, mu: 1.36, aero: .75, drag: .62, bias: .535, gears: [2.55, 1.88, 1.46, 1.18, .99, .84], final: 3.55, red: 6200, idle: 800, snd: 'cross8', stat: [80, 58, 48], geo: { ax: 1.40, trk: .80, nose: 2.4, half: .93, rf: .348, rr: .355 } },
+  kivi: { name: 'Kivi R4', kind: 'Rally hatch, 4WD', mass: 1190, power: 330, mu: 1.52, aero: 1.35, drag: .66, bias: .54, gears: [3.1, 2.25, 1.75, 1.42, 1.19, 1.01], final: 4.3, red: 7600, idle: 1200, snd: 'i4t', awd: .45, stat: [68, 76, 97], geo: { ax: 1.24, trk: .80, nose: 1.92, half: .95, rf: .325, rr: .325 } },
+};
+
+export class CarSim {
+  constructor(T, spec) {
+    this.T = T; this.c = spec; this.g = { ...GEO, ...spec.geo }; this.x = this.y = this.h = 0; this.vx = this.vy = this.r = 0; this.loc = { i: 0, f: 0, s: 0, d: 0, nx: 0, ny: 1, near: -1 };
+    this.gear = 1; this.rpm = spec.idle; this.shift = 0; this.steer = 0; this.sIn = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.assist = 2; this.auto = true;
+    this.slipF = this.slipR = 0; this.surf = [0, 0, 0, 0]; this.hit = 0; this.hitX = 0; this.lapS = 0; this.spin = 0; this.spinR = 0; this.ax = this.ay = 0; this.z = 0; this.pitch = this.roll = 0; this.grade = 0; this.bank = 0; this.wheelLock = 0; this.hbv = 0; this.drift = 0; this.clutch = 1; this.aF = this.aR = 0; this.fb = 0; this.upshifted = 0; this.slide = 0;
+  }
+  place(s, d, v = 0) {
+    const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.clutch = 1; this.loc.near = -1;
+    this.T.locate(this.x, this.y, -1, this.loc); this.track(); if (v > 5) { while (this.gear < 6 && this.rpmAt(this.gear) > this.c.red * .8) this.gear++; } this.rpm = Math.max(this.c.idle, this.rpmAt(this.gear));
+  }
+  rpmAt(g) { return Math.abs(this.vx) / .352 * this.c.gears[g - 1] * this.c.final * 9.549; }
+  torque(rpm) { // normalised so that peak power matches the spec
+    const c = this.c, x = rpm / c.red, pk = c.power * 1000 / (c.red * .9 / 9.549); const t = x < .25 ? .62 + x * 1.2 : x < .6 ? .92 + (x - .25) * .55 : x < .9 ? 1.112 - (x - .6) * .37 : x < 1 ? 1 - (x - .9) * 2.2 : 0; return pk * t;
+  }
+  track() {
+    const L = this.loc, T = this.T; T.locate(this.x, this.y, L.near, L); this.z = T.surfZ(L.i, L.f, L.d); const rel = this.h - T.dh(L.i, L.f), c = Math.cos(rel), s = Math.sin(rel);
+    const gr = T.grade[L.i] + (T.grade[(L.i + 1) % T.n] - T.grade[L.i]) * L.f, bk = T.mix(T.bank, L.i, L.f) * (Math.abs(L.d) < 8 ? 1 : 0); this.grade = gr * c + bk * s; this.bank = -gr * s + bk * c;
+  }
+  controls(inp, dt) { // smooth keyboard steering, speed-aware lock
+    const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog;
+    const rate = an ? 12 : (Math.sign(tgt) != Math.sign(this.sIn) && tgt ? 6.4 : tgt ? 2.9 + 1.2 * clamp(1 - v / 60, 0, 1) : 5.2);
+    this.sIn += clamp(tgt - this.sIn, -rate * dt, rate * dt);
+    const aLat = c.mu * (G + c.aero * v * v / c.mass), lock = Math.min(.56, 2 * this.g.ax * aLat / Math.max(v * v, 1) + .085);
+    let st = this.sIn * lock; const beta = v > 6 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0;
+    st += clamp(beta, -.7, .7) * [.22, .36, .62][this.assist] * (1 - .35 * this.hbv); // countersteer help
+    this.steer = clamp(st, -.6, .6);
+    // pedals travel like real ones: the brake bites progressively and releases quickly, the handbrake pulls in and lets go gradually
+    const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(inp.thr - this.thr, -9 * dt, ta * dt); this.brk += clamp(inp.brk - this.brk, -6.5 * dt, ba * dt);
+    this.hb = inp.hb; this.hbv += clamp((inp.hb && v > .3 ? 1 : inp.hb ? .4 : 0) - this.hbv, -dt / .5, dt / .24); this.drift += (this.hbv - this.drift) * Math.min(1, dt * (this.hbv > this.drift ? 7 : 1.6));
+  }
+  step(dt) {
+    const c = this.c, T = this.T, L = this.loc, wb = this.g.ax * 2, a = wb * (1 - c.bias), b = wb * c.bias, m = c.mass, I = m * 1.52, sp = Math.hypot(this.vx, this.vy);
+    // surface under each wheel
+    const rel = this.h - T.dh(L.i, L.f), cr = Math.cos(rel), sr = Math.sin(rel); let muF = 0, muR = 0, dragS = 0, bump = 0;
+    for (let k = 0; k < 4; k++) { const lx = k < 2 ? this.g.ax : -this.g.ax, ly = k % 2 ? -this.g.trk : this.g.trk, d = L.d + lx * sr + ly * cr, q = T.surface(L.i, d), S = q == 2 && T.grass ? T.grass : SURF[q]; this.surf[k] = q; if (k < 2) muF += S.mu / 2; else muR += S.mu / 2; dragS += S.drag / 4; bump += S.bump / 4; }
+    this.bump = bump; muF *= c.mu * (T.grip || 1); muR *= c.mu * 1.10 * (T.grip || 1); if (c.awd) { const lose = muF < c.mu * .85 ? 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
+    // loads
+    const down = c.aero * sp * sp, W = m * G, tr = m * this.ax * .43 / wb; const Ff = Math.max(400, W * b / wb + down * .43 - tr), Fr = Math.max(400, W * a / wb + down * .57 + tr);
+    // drivetrain
+    let g = this.gear; if (this.shift > 0) { this.shift -= dt; this.clutch = 0; } else this.clutch = Math.min(1, this.clutch + dt / .13); const rw = this.rpmAt(Math.max(1, g)), dir = g < 0 ? -1 : 1; let target = Math.max(rw, c.idle);
+    if (g >= 1 && this.vx < 16) target = Math.max(target, Math.min(c.red * .62, c.idle + this.thr * c.red * .5)); if (this.spinR > .05) target *= 1 + this.spinR * .35;
+    this.rpm += (Math.min(target, c.red * 1.02) - this.rpm) * Math.min(1, dt * 18);
+    let drive = 0; if (this.shift <= 0) { const ratio = (g < 0 ? 3.0 : c.gears[g - 1]) * c.final; drive = this.rpm < c.red * 1.0 || g < 0 ? this.torque(this.rpm) * this.thr * ratio / .352 * .93 * dir : 0; if (g < 0 && this.vx < -14) drive = 0; if (this.thr < .05 && Math.abs(this.vx) > 3) drive -= Math.sign(this.vx) * 260 * ratio / 8 * (this.rpm / c.red) * 1.6; } drive *= this.clutch * (1 - .9 * this.hbv);
+    if (this.auto && g >= 1 && this.shift <= 0) {
+      if (rw > c.red * .965 && g < 6) { this.gear++; this.shift = .09; this.upshifted = 1; } else if (g > 1 && rw < c.red * (this.brk > .2 ? .60 : .52) && this.rpmAt(g - 1) < c.red * .90) { this.gear--; this.shift = .07; this.upshifted = -1; }
+    }
+    // brakes: pressure follows speed and downforce, and fades out over the last metre per second so the car settles instead of jerking
+    const press = this.brk * this.brk * (3 - 2 * this.brk) * .35 + this.brk * .65, soft = Math.min(1, Math.abs(this.vx) / 1.6), bt = press * (m * 19.5 + down * .62) * (this.vx > 0 ? 1 : -1) * soft; const bal = .60 + .05 * Math.min(1, this.slipR * 6); let bf = -bt * bal, br = -bt * (1 - bal);
+    const limF = muF * Ff, limR = muR * Fr; // traction and brake control leave enough grip for cornering
+    const uF = Math.min(.98, (this.latF || 0) / limF), uR = Math.min(.98, (this.latR || 0) / limR), eas = this.assist == 2 ? 1 : 1.12; if (this.assist) { const l = limF * Math.min(.93, .93 * Math.sqrt(1 - uF * uF * .85) * eas); this.abs = Math.abs(bf) > l; bf = clamp(bf, -l, l); }
+    const over = Math.abs(bf) / limF, lockF = clamp((over - 1) * 4, 0, 1); bf = clamp(bf, -limF * (1 - .14 * lockF), limF * (1 - .14 * lockF));
+    if (c.awd && drive > 0) { bf += Math.min(drive * c.awd, limF * .8 * Math.sqrt(Math.max(.05, 1 - uF * uF))); drive *= 1 - c.awd; } let xr = drive + br; this.spinR = 0; if (this.assist) { const l = limR * (Math.min(.93, .90 * Math.sqrt(1 - uR * uR) * eas) + .05); xr = clamp(xr, -l * .82, l); } if (Math.abs(xr) > limR) { this.spinR = Math.min(1, Math.abs(xr) / limR - 1); xr = Math.sign(xr) * limR * .90; }
+    // handbrake: the rear tyres slide progressively rather than snapping loose
+    const hb = this.hbv; xr += (-Math.sign(this.vx) * limR * .46 * Math.min(1, Math.abs(this.vx) / 3) - xr) * hb;
+    this.fb += (bf - this.fb) * Math.min(1, dt * 40); bf = this.fb;
+    // tyres: slip builds up over a short rolling distance (relaxation), which removes the twitch
+    const vx = Math.max(Math.abs(this.vx), 2.2), sgn = this.vx < -.5 ? -1 : 1, rlx = Math.min(1, dt * (12 + sp / .55)); this.aF += (Math.atan2(this.vy + a * this.r, vx) - this.steer * sgn - this.aF) * rlx; this.aR += (Math.atan2(this.vy - b * this.r, vx) - this.aR) * rlx; const aF = this.aF, aR = this.aR;
+    const curve = (al, B, C) => Math.sin(C * Math.atan(B * al)), kF = Math.sqrt(Math.max(.12, 1 - (bf / limF) ** 2)), kR = Math.sqrt(Math.max(.16, 1 - (xr / limR) ** 2)) * (1 - .40 * hb) * (this.spinR ? .72 : 1);
+    const lo = Math.min(1, sp / 2.5), FyF = -limF * curve(aF, 11.5, 1.38) * kF * (1 - .55 * lockF) * lo, FyR = -limR * curve(aR, 13.5, 1.30) * kR * lo;
+    this.slipF = Math.abs(aF); this.slipR = Math.abs(aR); this.latF = Math.abs(FyF); this.latR = Math.abs(FyR);
+    const cs = Math.cos(this.steer), sn = Math.sin(this.steer), roll = Math.abs(this.vx) > .15 ? Math.sign(this.vx) * (150 + dragS * m * (.12 + .88 * Math.min(1, (sp / 20) ** 2))) * Math.min(1, Math.abs(this.vx) / 2) : 0, air = c.drag * sp * this.vx * (1 - (this.draft || 0));
+    const Fx = xr + bf * cs - FyF * sn - air - roll - m * G * this.grade, Fy = FyF * cs + bf * sn + FyR - m * G * this.bank * (sp > 2 ? 1 : 0);
+    let Mz = a * (FyF * cs + bf * sn) - b * FyR; const dr = this.drift, sf = Math.min(1, sp / 15); Mz -= this.r * I * ([.55, .8, 1.5][this.assist] + 1.7 * dr) * sf;
+    const ex = Math.abs(aR) - ([.20, .15, .10][this.assist] + .50 * dr); if (ex > 0 && this.vx > 5) Mz += Math.sign(aR) * Math.min(ex, .4) * Math.min(1, ex * 14 + .25) * I * [12, 26, 58][this.assist] * (1 - .55 * dr); // stability control, eased off during a drift
+    if (dr > .02 && this.vx > 4) { const beta = Math.atan2(this.vy, this.vx), want = -this.sIn * .55 * Math.min(1, sp / 14); Mz += I * dr * sf * 5.2 * clamp(beta - want, -.5, .5); } // steer sets the drift angle
+    const ax = Fx / m, ay = Fy / m; this.ax += (ax - this.ax) * Math.min(1, dt * 9); this.ay += (ay - this.ay) * Math.min(1, dt * 14);
+    this.vx += (ax + this.vy * this.r) * dt; this.vy += (ay - this.vx * this.r) * dt; this.r += Mz / I * dt;
+    if (sp < 5) { const t = Math.min(1, dt * 9 * (1 - sp / 5) + dt * 1.2); this.r += (this.vx * Math.tan(this.steer) / wb - this.r) * t; this.vy += (-this.vy) * t; } // kinematic blend when crawling
+    if (sp < .35 && this.thr < .05) { this.vx *= 1 - Math.min(1, dt * 6); this.vy *= .9; this.r *= .9; }
+    this.h += this.r * dt; const ch = Math.cos(this.h), sh = Math.sin(this.h); this.x += (this.vx * ch - this.vy * sh) * dt; this.y += (this.vx * sh + this.vy * ch) * dt; this.spin += this.vx / .35 * dt;
+    this.slide = clamp((Math.max(this.slipR - .10, (this.slipF - .13) * .7) * 5.5) * Math.min(1, sp / 8) + this.spinR * .7 + lockF * .6 + (sp > 4 ? hb * .75 : 0) + (this.abs && this.brk > .8 && sp > 9 ? .12 : 0), 0, 1); this.wheelLock = lockF > .3 || (hb > .3 && sp > 3);
+    this.track(); this.walls();
+  }
+  walls() { // barrier contact in track space
+    const T = this.T, L = this.loc, wl = T.mix(T.wl, L.i, L.f) - .12, wr = -T.mix(T.wr, L.i, L.f) + .12, rel = this.h - T.dh(L.i, L.f), cr = Math.cos(rel), sr = Math.sin(rel); let pen = 0, lx0 = 0, ly0 = 0;
+    for (let k = 0; k < 4; k++) { const lx = k < 2 ? this.g.nose : -this.g.nose + .05, ly = k % 2 ? -this.g.half : this.g.half, d = L.d + lx * sr + ly * cr, p = d > wl ? d - wl : d < wr ? d - wr : 0; if (Math.abs(p) > Math.abs(pen)) { pen = p; lx0 = lx; ly0 = ly; } }
+    if (!pen) return; const nx = L.nx, ny = L.ny; this.x -= nx * pen; this.y -= ny * pen; const s = Math.sign(pen);
+    const ch = Math.cos(this.h), sh = Math.sin(this.h); let vx = this.vx * ch - this.vy * sh, vy = this.vx * sh + this.vy * ch; const vn = (vx * nx + vy * ny) * s; const tx = ny, ty = -nx; const vt = vx * tx + vy * ty;
+    if (vn > 0) {
+      const nv = -vn * .22, t2 = vt - Math.sign(vt) * Math.min(Math.abs(vt), vn * .34 + .003); vx = nx * s * nv + tx * t2; vy = ny * s * nv + ty * t2; this.vx = vx * ch + vy * sh; this.vy = -vx * sh + vy * ch;
+      const al = Math.atan2(Math.sin(rel), Math.cos(rel)), par = Math.abs(al) < Math.PI / 2 ? -al : Math.sign(al) * Math.PI - al; this.r = this.r * .35 + clamp(par * 2.2, -1.6, 1.6) * Math.min(1, vn / 3 + .25);
+      if (vn > 1.1) { this.hit = Math.max(this.hit, vn); this.hitS = s; this.hitL = [lx0, ly0]; } this.scrape = Math.min(1, Math.abs(vt) / 30);
+    }
+    this.track();
+  }
+}
+
+// speed the car can carry at every point of the racing line
+export function speedProfile(T, spec, k) {
+  const n = T.n, v = new Float32Array(n), mu = spec.mu * .93 * k * (T.grip || 1), ae = spec.aero / spec.mass;
+  for (let i = 0; i < n; i++) { let q = 0; for (let j = -2; j <= 2; j++) q += T.kl[(i + j + n) % n] / 5; const c = Math.abs(q), den = c - mu * ae; v[i] = den > 1e-5 ? Math.min(86, Math.sqrt(mu * G / den)) : 86; }
+  for (let p = 0; p < 3; p++) for (let i = n - 1; i >= 0; i--) { const w = v[(i + 1) % n], dec = (mu * (G + ae * w * w)) * .80 - T.grade[i] * -G; v[i] = Math.min(v[i], Math.sqrt(w * w + 2 * T.ds * dec)); }
+  return v;
+}
+
+export class Rival {
+  constructor(T, spec, skill, prof, geo) { this.g = { ...GEO, ...(geo || spec.geo) }; this.T = T; this.c = spec; this.skill = skill; this.prof = prof; this.s = 0; this.d = 0; this.v = 0; this.off = 0; this.offT = 0; this.kd = 0; this.dyaw = 0; this.kyaw = 0; this.lap = 0; this.x = this.y = this.h = this.z = 0; this.o = {}; this.spin = 0; this.brk = 0; this.steer = 0; this.ax = 0; this.vd = 0; this.seed = Math.random() * 100; this.rpm = 2000; this.gear = 1; this.grade = this.bank = 0; this.slide = 0; this.hold = 0; }
+  place(s, d) { this.s = s; this.d = d; this.v = 0; this.off = d; this.launch = 1; this.sync(0); }
+  sync(dt) {
+    const T = this.T, o = T.pos(this.s, this.d, this.o); this.x = o.x; this.y = o.y; this.i = o.i; this.f = o.f; const hy = T.dh(o.i, o.f), sl = this.v > 1 ? Math.atan2(this.vd, this.v) : 0; const nh = hy + sl + this.dyaw; if (dt) { const dh = Math.atan2(Math.sin(nh - this.h), Math.cos(nh - this.h)); this.h += dh * Math.min(1, dt * 14); this.steer += (clamp(dh / dt * .02 + T.kl[o.i] * 3, -.4, .4) - this.steer) * Math.min(1, dt * 8); } else this.h = nh;
+    this.z = T.surfZ(o.i, o.f, this.d); this.grade = T.grade[o.i]; this.bank = T.mix(T.bank, o.i, o.f);
+  }
+  step(dt, t, cars, go, adj) {
+    const T = this.T, c = this.c, n = T.n, i = this.i, L = T.L; if (go) {
+      // look ahead for traffic
+      let lim = 99, want = 0, near = null, nd = 1e9;
+      for (const q of cars) { if (q === this) continue; let ds = q.sNow - this.s; ds = ((ds + L * 1.5) % L) - L / 2; const dv = this.v - q.vNow; if (ds > .5 && ds < 7 + this.v * .55 && ds < nd && Math.abs(q.dNow - this.d) < 2.9) { nd = ds; near = q; }
+        if (Math.abs(ds) < 5.4) { const gap = this.d - q.dNow; if (Math.abs(gap) < 2.45) { const push = (gap >= 0 ? 1 : -1) * (2.45 - Math.abs(gap)); want += push * 1.1; } } }
+      if (near) { const dv = this.v - near.vNow; if (dv > -1.5) { const room = 6.1; const left = room - near.dNow, right = near.dNow + room; let side = this.side || (left > right ? 1 : -1); if (!this.side || (side > 0 ? left : right) < 1.9) side = left > right ? 1 : -1; this.side = side; this.offT = near.dNow + side * 2.55 - T.line[i]; this.hold = .9; } if (nd < 5.6 + Math.max(0, dv) * .8 && Math.abs(near.dNow - this.d) < 1.95) lim = near.vNow - .4; }
+      this.hold -= dt; if (this.hold <= 0) { this.offT = Math.sin(t * .11 + this.seed) * .35; this.side = 0; }
+      this.off += clamp(this.offT - this.off, -2.6 * dt, 2.6 * dt);
+      const li = T.mix(T.line, i, this.f); let dt_ = clamp(li + this.off, -5.45, 5.45) + want; dt_ = clamp(dt_, -5.7, 5.7);
+      if (this.launch > 0) { this.launch -= dt * .16; dt_ = lerp(dt_, this.d, clamp(this.launch * 1.1, 0, 1)); }
+      const maxLat = Math.min(3.6, .5 + this.v * .09); const vd = clamp((dt_ - this.d) * 1.5, -maxLat, maxLat); this.vd += (vd - this.vd) * Math.min(1, dt * 5); this.d += (this.vd + this.kd) * dt;
+      // speed
+      const la = Math.floor(this.v * .06 / T.ds) + 1, tv = this.prof[(i + la) % n] * (adj || 1) * (1 + .012 * Math.sin(t * .23 + this.seed * 3)); const goal = Math.min(tv, lim), P = c.power * 1000 * .93; let a;
+      if (goal > this.v) { a = Math.min(c.mu * .80 * (G + c.aero * this.v * this.v / c.mass), P / c.mass / Math.max(this.v, 6)) - c.drag * this.v * this.v / c.mass - .15 - G * T.grade[i]; a = Math.min(a, (goal - this.v) * 6 + .5); this.brk = 0; } else { a = Math.max((goal - this.v) * 6, -c.mu * .92 * (G + c.aero * this.v * this.v / c.mass)); this.brk = a < -3 ? 1 : 0; }
+      this.ax += (a - this.ax) * Math.min(1, dt * 10); this.v = Math.max(0, this.v + a * dt);
+    }
+    this.kd *= Math.exp(-3.2 * dt); this.kyaw += (-this.dyaw * 26 - this.kyaw * 7) * dt; this.dyaw += this.kyaw * dt; this.dyaw = clamp(this.dyaw, -.7, .7); this.d = clamp(this.d, -T.wr[i] + 1.1, T.wl[i] - 1.1);
+    this.s += this.v * dt * (1 + this.d * T.k[i]); if (this.s >= L) this.s -= L;
+    this.spin += this.v / .35 * dt; this.slide = clamp(Math.abs(this.dyaw) * 3 + Math.abs(this.kd) * .1, 0, 1); let g = 1; while (g < 6 && this.v / .352 * c.gears[g - 1] * c.final * 9.549 > c.red * .95) g++; this.gear = g; const r = Math.max(c.idle, this.v / .352 * c.gears[g - 1] * c.final * 9.549); this.rpm += (r - this.rpm) * Math.min(1, dt * 14); this.sync(dt);
+  }
+  get sNow() { return this.s; } get dNow() { return this.d; } get vNow() { return this.v; }
+}
+
+// car-to-car contact, three circles per car
+export function collide(A, B, onHit) { // A may be CarSim or Rival
+  const dx = B.x - A.x, dy = B.y - A.y; if (dx * dx + dy * dy > 26) return; const ca = Math.cos(A.h), sa = Math.sin(A.h), cb = Math.cos(B.h), sb = Math.sin(B.h); let best = 0, nx, ny, ra, rb;
+  for (const p of [1.32, 0, -1.32]) for (const q of [1.32, 0, -1.32]) { const ex = B.x + cb * q - A.x - ca * p, ey = B.y + sb * q - A.y - sa * p, l = Math.hypot(ex, ey), pen = 2.0 - l; if (pen > best) { best = pen; nx = ex / (l || 1); ny = ey / (l || 1); ra = p; rb = q; } }
+  if (best <= 0) return; const mv = (o, k) => { if (o.net) return; const px = nx * best * k, py = ny * best * k; if (o.isP) { o.x += px; o.y += py; } else { const T = o.T, i = o.i; o.s += (px * T.ny[i] - py * T.nx[i]); o.d += px * T.nx[i] + py * T.ny[i]; if (o.s < 0) o.s += T.L; if (o.s >= T.L) o.s -= T.L; o.sync(0.0001); } };
+  mv(A, -.5); mv(B, .5); const vel = o => o.isP || o.vx !== undefined ? [o.vx * Math.cos(o.h) - o.vy * Math.sin(o.h), o.vx * Math.sin(o.h) + o.vy * Math.cos(o.h)] : (() => { const T = o.T, i = o.i, w = o.vd + o.kd; return [o.v * T.ny[i] + w * T.nx[i], -o.v * T.nx[i] + w * T.ny[i]]; })();
+  const va = vel(A), vb = vel(B), vn = (vb[0] - va[0]) * nx + (vb[1] - va[1]) * ny; if (vn > 0) return; const j = -(1.25) * vn / 2;
+  const app = (o, s, lever) => { if (o.net) return; const ix = nx * j * s, iy = ny * j * s; if (o.isP) { const c = Math.cos(o.h), q = Math.sin(o.h); o.vx += ix * c + iy * q; const ly = -ix * q + iy * c; o.vy += ly * .8; o.r += clamp(lever * ly / 2.6, -.9, .9); } else { const T = o.T, i = o.i; o.v = Math.max(0, o.v + ix * T.ny[i] - iy * T.nx[i]); const l = ix * T.nx[i] + iy * T.ny[i]; o.kd += l; o.kyaw += clamp(lever * l * .55, -2.2, 2.2); } };
+  app(A, -1, ra); app(B, 1, rb); if (onHit) onHit(-vn, (A.x + B.x) / 2, (A.y + B.y) / 2);
+}
