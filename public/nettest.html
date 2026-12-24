@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>connection test</title><pre id="o">probing</pre>
 <script>
 const o = document.getElementById('o'), say = t => o.textContent += '\n' + t;
-const urls = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const urls = ['wss://echo.websocket.org/', 'wss://ws.postman-echo.com/raw'];
 for (const u of urls) {
   const t0 = performance.now(), ms = () => Math.round(performance.now() - t0);
   try {
