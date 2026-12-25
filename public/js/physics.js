@@ -34,11 +34,13 @@ export class CarSim {
   }
   controls(inp, dt) { // smooth keyboard steering, speed-aware lock
     const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog;
-    const rate = an ? 12 : (Math.sign(tgt) != Math.sign(this.sIn) && tgt ? 6.4 : tgt ? 2.9 + 1.2 * clamp(1 - v / 60, 0, 1) : 5.2);
+    const rate = an ? 12 : (Math.sign(tgt) != Math.sign(this.sIn) && tgt ? 7.5 : tgt ? 3.0 + 1.6 * clamp(1 - v / 55, 0, 1) : 6.2);
     this.sIn += clamp(tgt - this.sIn, -rate * dt, rate * dt);
     const aLat = c.mu * (G + c.aero * v * v / c.mass), lock = Math.min(.56, 2 * this.g.ax * aLat / Math.max(v * v, 1) + .085);
-    let st = this.sIn * lock; const beta = v > 6 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0;
-    st += clamp(beta, -.7, .7) * [.22, .36, .62][this.assist] * (1 - .35 * this.hbv); // countersteer help
+    const beta = v > 6 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0; let st = this.sIn * lock + clamp(beta, -.7, .7) * [.22, .36, .62][this.assist] * (1 - .35 * this.hbv); // handbrake turns: plain lock plus countersteer help
+    // normal driving: the wheels follow the way the nose is travelling and add just enough angle for the front tyres' best grip, so they never wash out
+    const a = this.g.ax * 2 * (1 - c.bias), K = [.45, .62, .80][this.assist], nose = Math.atan2(this.vy + a * this.r, Math.max(v, 3)), best = [.135, .13, .125][this.assist], own = Math.min(.56, K * nose + this.sIn * (best + (1 - K) * a * aLat / Math.max(v * v, 1)) - clamp(this.r - (this.rWant || 0), -.6, .6) * [.13, .25, .36][this.assist]), w = clamp((v - 7) / 9, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) * (this.vx > 0 ? 1 : 0);
+    if (w > 0) st += (own - st) * w;
     this.steer = clamp(st, -.6, .6);
     // pedals travel like real ones: the brake bites progressively and releases quickly, the handbrake pulls in and lets go gradually
     const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(inp.thr - this.thr, -9 * dt, ta * dt); this.brk += clamp(inp.brk - this.brk, -6.5 * dt, ba * dt);
@@ -76,7 +78,8 @@ export class CarSim {
     this.slipF = Math.abs(aF); this.slipR = Math.abs(aR); this.latF = Math.abs(FyF); this.latR = Math.abs(FyR);
     const cs = Math.cos(this.steer), sn = Math.sin(this.steer), roll = Math.abs(this.vx) > .15 ? Math.sign(this.vx) * (150 + dragS * m * (.12 + .88 * Math.min(1, (sp / 20) ** 2))) * Math.min(1, Math.abs(this.vx) / 2) : 0, air = c.drag * sp * this.vx * (1 - (this.draft || 0));
     const Fx = xr + bf * cs - FyF * sn - air - roll - m * G * this.grade, Fy = FyF * cs + bf * sn + FyR - m * G * this.bank * (sp > 2 ? 1 : 0);
-    let Mz = a * (FyF * cs + bf * sn) - b * FyR; const dr = this.drift, sf = Math.min(1, sp / 15); Mz -= this.r * I * ([.55, .8, 1.5][this.assist] + 1.7 * dr) * sf;
+    let Mz = a * (FyF * cs + bf * sn) - b * FyR; const dr = this.drift, sf = Math.min(1, sp / 15); Mz -= this.r * I * ([.5, .5, .4][this.assist] + 1.7 * dr) * sf;
+    if (this.vx > 7) { const aL = (limF + limR) / m * .96, want = this.sIn * Math.min(aL / this.vx, this.vx * .34 / wb); this.rWant = want; Mz += I * [2.4, 4.6, 8.0][this.assist] * clamp(want - this.r, -.7, .7) * Math.min(1, (this.vx - 7) / 9) * (1 - Math.min(1, Math.max(dr, hb) * 1.6)); } // the car turns at the rate its grip allows and settles there, without overshoot
     const ex = Math.abs(aR) - ([.20, .15, .10][this.assist] + .50 * dr); if (ex > 0 && this.vx > 5) Mz += Math.sign(aR) * Math.min(ex, .4) * Math.min(1, ex * 14 + .25) * I * [12, 26, 58][this.assist] * (1 - .55 * dr); // stability control, eased off during a drift
     if (dr > .02 && this.vx > 4) { const beta = Math.atan2(this.vy, this.vx), want = -this.sIn * .55 * Math.min(1, sp / 14); Mz += I * dr * sf * 5.2 * clamp(beta - want, -.5, .5); } // steer sets the drift angle
     const ax = Fx / m, ay = Fy / m; this.ax += (ax - this.ax) * Math.min(1, dt * 9); this.ay += (ay - this.ay) * Math.min(1, dt * 14);
