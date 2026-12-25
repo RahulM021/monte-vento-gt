@@ -8,6 +8,10 @@ const VOICE = {
   v6t: { fire: even(6), bank: [0, 1, 0, 1, 0, 1], pipe: [.74, .80], tone: [[120, 1.1, .8], [330, 1.0, .9], [860, .95, 1.0], [2000, .4, 1.2]], dark: 1900, rasp: .20 },
   v10: { fire: even(10), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [.46, .48], tone: [[230, .7, .8], [640, 1.0, .9], [1500, .8, 1.0], [3100, .32, 1.2]], dark: 3300, rasp: .14 },
   i4t: { fire: even(4), bank: [0, 0, 0, 0], pipe: [.86, .86], tone: [[105, .8, .8], [270, 1.1, .8], [700, 1.3, 1.0], [1700, .6, 1.2]], dark: 1700, rasp: .22 },
+  v12: { fire: even(12), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [.50, .53], tone: [[190, .8, .8], [520, 1.0, .9], [1250, .85, 1.0], [2700, .36, 1.2]], dark: 3000, rasp: .13 },
+  v12r: { fire: even(12), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [.70, .82], tone: [[130, 1.2, .8], [360, 1.1, .9], [900, .9, 1.0], [2100, .42, 1.2]], dark: 2200, rasp: .20 },
+  v8t: { fire: even(8), bank: [0, 1, 0, 1, 0, 1, 0, 1], pipe: [.68, .74], tone: [[140, 1.0, .8], [380, 1.1, .9], [900, .85, 1.0], [2100, .30, 1.2]], dark: 2000, rasp: .14 },
+  putput: { fire: [0, .46], bank: [0, 0], pipe: [.52, .52], tone: [[88, 1.2, .8], [240, 1.3, .8], [640, 1.1, 1.0], [1600, .55, 1.2]], dark: 1700, rasp: .34 },
   flat6: { fire: even(6), bank: [0, 1, 0, 1, 0, 1], pipe: [.55, .60], tone: [[170, .9, .8], [470, 1.0, .9], [1120, .8, 1.0], [2500, .34, 1.2]], dark: 2700, rasp: .16 },
 };
 const RPMS = [900, 1500, 2200, 3000, 4000, 5100, 6400, 8000, 10000];
@@ -17,7 +21,7 @@ export class Sound {
   start() {
     if (this.ok) { this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const x = this.ctx = new C(); this.out = x.createGain(); this.out.gain.value = .0; const cp = x.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; this.out.connect(cp); cp.connect(x.destination); this.out.gain.linearRampToValueAtTime(this.muted ? 0 : .8, x.currentTime + .6);
-    this.sfx = x.createGain(); this.sfx.connect(this.out); this.car = x.createGain(); this.car.gain.value = this.carOff ? 0 : 1; this.car.connect(this.sfx); this.noise = this.mkNoise(2.5); this.loops = {}; this.skid = this.loopNoise('bandpass', 820, 3.2, 0); this.skid2 = this.loopNoise('bandpass', 1240, 9, 0); this.wind = this.loopNoise('lowpass', 480, .3, 0); this.dirt = this.loopNoise('lowpass', 190, .1, 0); this.crowd = this.loopNoise('bandpass', 720, .7, 0, 1); this.scr = this.loopNoise('bandpass', 2900, 1.5, 0);
+    this.sfx = x.createGain(); this.sfx.connect(this.out); this.car = x.createGain(); this.car.gain.value = this.carOff ? 0 : 1; this.car.connect(this.sfx); this.noise = this.mkNoise(2.5); this.loops = {}; this.skid = this.loopNoise('bandpass', 820, 3.2, 0); this.skid2 = this.loopNoise('bandpass', 1240, 9, 0); this.wind = this.loopNoise('lowpass', 480, .3, 0); this.dirt = this.loopNoise('lowpass', 190, .1, 0); this.crowd = this.loopNoise('bandpass', 720, .7, 0, 1); this.scr = this.loopNoise('bandpass', 2900, 1.5, 0); this.rain = this.loopNoise('highpass', 1500, .3, 0, 1); this.rain2 = this.loopNoise('lowpass', 420, .4, 0, 1);
     const k = x.createOscillator(), kg = x.createGain(); k.type = 'triangle'; k.frequency.value = 30; const kf = x.createBiquadFilter(); kf.frequency.value = 95; k.connect(kf); kf.connect(kg); kg.gain.value = 0; kg.connect(this.car); k.start(); this.kerb = { o: k, g: kg.gain }; this.ok = true; this.loadFun();
   }
   mkNoise(sec) { const x = this.ctx, b = x.createBuffer(1, x.sampleRate * sec | 0, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }

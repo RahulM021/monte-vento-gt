@@ -52,7 +52,9 @@ def build(spec):
     c.recess(prism(round_poly(g.get('intake',[(-.50,.46),(-.74,.735),(-.90,.76),(-.885,.60),(-.80,.40),(-.62,.36)]),.03),'y',.6,1.3,'black',True),.07,'black')
     # tail
     tl=g.get('tail',[(0,.812),(.55,.808),(.80,.79),(.90,.74),(.86,.69),(.76,.725),(.55,.745),(0,.752)])
-    c.recess(prism(tl+[(-y,z) for y,z in tl[-1:0:-1] if y>0],'x',-3,-1.95,'black'),.010,'tail')
+    if g.get('tailsep'):
+        for q in g['tailsep']: c.recess(prism(round_poly(q,.012,3),'x',-3,-1.95,'black',True),.012,'tail')
+    else: c.recess(prism(tl+[(-y,z) for y,z in tl[-1:0:-1] if y>0],'x',-3,-1.95,'black'),.010,'tail')
     c.recess(prism(round_poly([(-.80,.70),(.80,.70),(.74,.50),(.34,.47),(-.34,.47),(-.74,.50)],.03),'x',-3,-1.98,'black'),.05,'black')
     # panel gaps
     W=.0065
@@ -106,9 +108,9 @@ def build(spec):
         m=obj_from(*uvsphere(.105,.115,.068,20,12),'mirror',['paint'],smooth=True); 
         for v in m.data.vertices:
             if v.co.x<-.03: v.co.x=-.03
-        m.data.update(); m.location=(mx,.93*s,.935); auto(m,.7); P.append(m)
-        P.append(plate([(mx-.028,.895),(mx+.05,.90),(mx+.05,1.0),(mx-.028,1.0)],'y',1.0*s,.0,'black') if False else obj_from([(mx-.033,.85*s,.885),(mx-.033,1.012*s,.885),(mx-.033,1.012*s,.985),(mx-.033,.85*s,.985)],[(0,1,2,3) if s<0 else (3,2,1,0)],'mg',['chrome']))
-        P.append(sweep([(mx+.03,.70*s,g.get('mz',.77)),(mx+.02,.78*s,.86),(mx+.01,.90*s,.915)],[(-.02,-.007),(.02,-.007),(.02,.007),(-.02,.007)],'carbon'))
+        m.data.update(); mz_=g.get('mirz',.935); dz=mz_-.935; m.location=(mx,.93*s,mz_); auto(m,.7); P.append(m)
+        P.append(plate([(mx-.028,.895),(mx+.05,.90),(mx+.05,1.0),(mx-.028,1.0)],'y',1.0*s,.0,'black') if False else obj_from([(mx-.033,.85*s,.885+dz),(mx-.033,1.012*s,.885+dz),(mx-.033,1.012*s,.985+dz),(mx-.033,.85*s,.985+dz)],[(0,1,2,3) if s<0 else (3,2,1,0)],'mg',['chrome']))
+        P.append(sweep([(mx+.03,.70*s,g.get('mz',.77)),(mx+.02,.78*s,.86+dz),(mx+.01,.90*s,.915+dz)],[(-.02,-.007),(.02,-.007),(.02,.007),(-.02,.007)],'carbon'))
     # exhausts
     for y in g.get('exh',(-.10,.10)):
         e=revolve([(.052,0),(.058,-.005),(.058,.18),(.05,.18),(.05,.02)],28,'chrome',name='exh'); e.rotation_euler=(0,0,-math.pi/2); e.location=(-2.33,y,g.get('ez',.585)); P.append(e)

@@ -1,6 +1,6 @@
 // Offline support. Code is always taken from the network first; models and pictures come from the saved copy.
 // ASSETS changes whenever a file in assets/ or fonts/ changes (run tools/stamp.py).
-const ASSETS = 'assets-00b0360b5d', CODE = 'code-1', SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png'];
+const ASSETS = 'assets-0c783ef604', CODE = 'code-1', SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png'];
 const heavy = u => /\/(assets|fonts|icons)\//.test(u.pathname);
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CODE).then(c => c.addAll(SHELL)).catch(() => { })); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k != ASSETS && k != CODE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

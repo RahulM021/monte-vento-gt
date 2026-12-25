@@ -6,7 +6,7 @@ let done = false; const standalone = () => matchMedia('(display-mode: standalone
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
 const STEPS = ios ? ['Tap the Share button in your browser.', 'Choose “Add to Home Screen”. You may need to scroll down, or tap “More”.', 'Tap Add. The game appears next to your apps.'] : ['Open your browser’s menu (the three dots).', 'Choose “Install app” or “Add to Home screen”.', 'Confirm. The game appears next to your apps.'];
 export function setupInstall($) {
-  const bs = document.querySelectorAll('.inst'), installed = standalone(); const show = () => bs.forEach(b => { b.hidden = done || installed || !(ask || ios || android); if (b.dataset.t) b.textContent = ios || android ? 'Install on this phone' : 'Install on this computer'; }); redraw.add(show); show();
+  const bs = document.querySelectorAll('.inst'), installed = standalone(); const show = () => bs.forEach(b => { b.hidden = done || installed || !(ask || ios || android); if (b.closest('[data-t]')) b.textContent = ios || android ? 'Install on this phone' : 'Install on this computer'; }); redraw.add(show); show();
   bs.forEach(b => b.onclick = async () => { if (ask) { const a = ask; ask = null; a.prompt(); try { await a.userChoice; } catch { } show(); return; } $('hsteps').replaceChildren(...STEPS.map(t => { const l = document.createElement('li'); l.textContent = t; return l; })); $('howto').hidden = false; $('hok').focus(); }); $('hok').onclick = () => { $('howto').hidden = true; };
 }
 // keep what has been loaded, so the installed game opens without internet
