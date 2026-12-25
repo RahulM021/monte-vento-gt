@@ -29,7 +29,8 @@ export const MAPS = {
   fjell: { name: 'Frostfjell', text: 'Snowy mountain pass. Climbing, twisty and cold on the tyres.', km: 3.4, files: ['fjell_track.json', 'fjell_world.json', 'fjell_sky.jpg'] } };
 if (!MAPS[cfg.map]) cfg.map = 'monte'; if (!cfg.steerSet) { if (cfg.steer == 'slider') cfg.steer = 'buttons'; cfg.steerSet = 1; } // the arrows are the usual steering again if (!cfg.tods || typeof cfg.tods != 'object') cfg.tods = {};
 const todOf = id => TIMES.includes(cfg.tods[id]) ? cfg.tods[id] : NATIVE[id], placeKey = () => `${cfg.map}.${todOf(cfg.map)}.${cfg.rain ? 1 : 0}`; // each map remembers the time of day picked for it
-const q = Q[cfg.gfx] || Q.medium, DRIVERS = ['Okafor', 'Brandt', 'Iyer', 'Halvorsen', 'Costa', 'Whitlock', 'Tanaka'], SKILL = { rookie: .57, pro: .72, ace: .90 }, BAND = { rookie: .075, pro: .05, ace: .02 };
+const q = Q[cfg.gfx] || Q.medium, DRIVERS = ['Okafor', 'Brandt', 'Iyer', 'Halvorsen', 'Costa', 'Whitlock', 'Tanaka'], SKILL = { rookie: .74, pro: .88, ace: .95 }, // corner speed of the rivals
+  CHASE = { rookie: [.10, .05, .009], pro: [.07, .08, .007], ace: [.07, .12, .007] }; // how much they ease off when ahead, push when behind, and differ from one another
 if (cfg.theme != 'classic') cfg.theme = 'india';
 const look = () => { setLook(cfg.theme == 'india', MAPS, DRIVERS); document.body.classList.toggle('india', cfg.theme == 'india'); }; look();
 const G = window.__game = { cfg, state: 'load', time: 0 };
@@ -101,12 +102,12 @@ function addEnt(sim, key, sc, name, isP) { const m = new CarModel(parts[key], SC
 let ro = { mode: cfg.mode, laps: cfg.laps, skill: cfg.skill }, plan = null, net = null, goAt = 0; // race options, two-player line-up, room, shared start time
 let grid = []; function pickGrid() { const c = CARS[cfg.car].cls, all = Object.keys(CARS).filter(k => CARS[k].cls == c), rest = all.filter(k => k != cfg.car); if (!rest.length) return grid = [cfg.car]; const have = rest.filter(k => parts[k]), pool = [...have, ...rest.filter(k => !parts[k])], o = Math.floor(Math.random() * 2); return grid = [cfg.car, pool[o % pool.length], pool[(o + 1) % pool.length]]; }
 function setupRace() {
-  clearCars(); const race = ro.mode == 'race', keys = grid.filter(k => parts[k]), sf = J.sf * J.ds, slots = race ? 8 : 1; prof = speedProfile(T, CARS[cfg.car], SKILL[ro.skill]); profP = speedProfile(T, CARS[cfg.car], .90);
+  clearCars(); const race = ro.mode == 'race', keys = grid.filter(k => parts[k]), sf = J.sf * J.ds, slots = race ? 8 : 1; prof = speedProfile(T, CARS[cfg.car], SKILL[ro.skill] * (cfg.car == 'auto' ? .83 : 1)); profP = speedProfile(T, CARS[cfg.car], .90);
   if (plan) return setupShared(sf); const mySlot = race ? 7 : 0, schemes = SCHEMES.map((_, i) => i).filter(i => i != cfg.scheme);
   for (let s = 0; s < slots; s++) {
     const ds = sf - 8 - s * 8, d = s % 2 ? 2.6 : -2.6; if (s == mySlot) { const c = new CarSim(T, CARS[cfg.car]); c.place(ds, d); c.assist = cfg.assist; P = G.P = c; c.sNow = 0; pm = addEnt(c, cfg.car, cfg.scheme, 'You', true); pm.prog = ds - sf; }
     else { const i = ents.filter(e => !e.isP).length, k = keys[(i + 1) % keys.length], r = new Rival(T, CARS[cfg.car], 1, prof, CARS[k].geo); // rivals match the pace of the car you picked
-      r.place(ds, d); r.pace = 1.012 - i * .011; addEnt(r, k, schemes[i], DRIVERS[i], false).prog = ds - sf; }
+      r.place(ds, d); r.pace = 1 - i * CHASE[ro.skill][2]; addEnt(r, k, schemes[i], DRIVERS[i], false).prog = ds - sf; }
   }
   finishSetup();
 }
@@ -191,7 +192,7 @@ let acc = 0; const DT = 1 / 120; let frameN = 0;
 function step(dt) {
   const st = plan && net ? (net.now() - goAt) / 1000 : 0; if (G.state == 'count') { if (plan && net) countT = st; else countT += dt; const k = countT > 1.4 ? Math.min(5, Math.floor((countT - 1.4) / .8) + 1) : 0; if (k != G.lit) { G.lit = k; if (k) snd.beep(false); W.lamps.forEach((l, i) => l.emissiveIntensity = i < k ? 14 : 0); showLights(k); } if (countT > G.holdT + .4) { G.state = 'race'; W.lamps.forEach(l => l.emissiveIntensity = 0); showLights(0); setTimeout(() => showLights(-1), 700); snd.beep(true); say(now.india ? 'Chalo!' : 'Go', 1.2, 'go'); if (now.india) snd.roll(); for (const e of ents) e.lapT = 0; } }
   const go = G.state == 'race' || G.state == 'done'; if (go) clock = plan && net ? Math.max(0, st - G.holdT - .4) : clock + dt; readInput(); if (!G.auto) { P.controls(inp, dt); if (go) { P.draft = 0; for (const e of ents) if (!e.isP) { const ds = e.sim.s - P.loc.s; if (ds > 4 && ds < 32 && Math.abs(e.sim.d - P.loc.d) < 1.7) P.draft = Math.max(P.draft, .30 * (1 - ds / 34)); } P.step(dt); } else { P.rpm += ((P.c.idle + P.thr * P.c.red * .62) * (1 + .012 * Math.sin(clock * 60)) - P.rpm) * Math.min(1, dt * 7); } }
-  const sims = ents.map(e => e.sim); const pp = Math.max(...ents.map(e => e.human && !e.out ? e.prog : -1e9), pm.prog), nw = net ? net.now() : 0; for (const e of ents) if (e.sim.net) { if (go) e.sim.follow ? e.sim.follow(dt, nw) : e.sim.step(dt, nw); } else if (e.sim instanceof Rival) { const gap = clamp((e.prog - pp) / 260, -1, 1); e.sim.step(dt, clock, sims, go, e.isP ? .9 : e.sim.pace * (1 - gap * BAND[ro.skill])); }
+  const sims = ents.map(e => e.sim); const pp = Math.max(...ents.map(e => e.human && !e.out ? e.prog : -1e9), pm.prog), nw = net ? net.now() : 0; for (const e of ents) if (e.sim.net) { if (go) e.sim.follow ? e.sim.follow(dt, nw) : e.sim.step(dt, nw); } else if (e.sim instanceof Rival) { const gap = clamp((e.prog - pp) / 160, -1, 1); e.sim.step(dt, clock, sims, go, e.isP ? .9 : e.sim.pace * (1 - gap * CHASE[ro.skill][gap > 0 ? 0 : 1])); }
   if (go) for (let i = 0; i < ents.length; i++) for (let j = i + 1; j < ents.length; j++) (ents[i].sim.ghost || ents[j].sim.ghost || ents[i].out || ents[j].out || (ents[i].sim.net && ents[j].sim.net)) || collide(ents[i].sim, ents[j].sim, (v, x, y) => { if ((ents[i].isP || ents[j].isP) && v > .7 && G.state == 'race') { snd.hit(v); crashed(v, x, y, P.z + .5); if (cfg.fun && v > 1.2 && G.state == 'race') snd.clip('car'); camI.shake = Math.max(camI.shake, Math.min(1, v / 9)); const z = P.z + .5; for (let k = 0; k < Math.min(14, v * 2); k++) spark(x, z, -y); } });
   for (const e of ents) if (!e.sim.net) lapLogic(e, dt); if (G.state == 'race' && !G.auto) rec[P.loc.i] = pm.lapT;
 }

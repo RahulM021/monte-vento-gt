@@ -145,7 +145,7 @@ export class Rival {
       if (this.launch > 0) { this.launch -= dt * .16; dt_ = lerp(dt_, this.d, clamp(this.launch * 1.1, 0, 1)); }
       const maxLat = Math.min(3.6, .5 + this.v * .09); const vd = clamp((dt_ - this.d) * 1.5, -maxLat, maxLat); this.vd += (vd - this.vd) * Math.min(1, dt * 5); this.d += (this.vd + this.kd) * dt;
       // speed
-      const la = Math.floor(this.v * .06 / T.ds) + 1, tv = this.prof[(i + la) % n] * (adj || 1) * (1 + .012 * Math.sin(t * .23 + this.seed * 3)); const goal = Math.min(tv, lim), P = c.power * 1000 * .93; let a;
+      const la = Math.floor(this.v * .06 / T.ds) + 1, tv = this.prof[(i + la) % n] * (adj || 1) * (1 + .012 * Math.sin(t * .23 + this.seed * 3)); const goal = Math.min(tv, lim), P = c.power * 1000 * .93 * clamp(adj || 1, .92, 1.10); let a;
       if (goal > this.v) { a = Math.min(c.mu * .80 * (G + c.aero * this.v * this.v / c.mass), P / c.mass / Math.max(this.v, 6)) - c.drag * this.v * this.v / c.mass - .15 - G * T.grade[i]; a = Math.min(a, (goal - this.v) * 6 + .5); this.brk = 0; } else { a = Math.max((goal - this.v) * 6, -c.mu * .92 * (G + c.aero * this.v * this.v / c.mass)); this.brk = a < -3 ? 1 : 0; }
       this.ax += (a - this.ax) * Math.min(1, dt * 10); this.v = Math.max(0, this.v + a * dt);
     }
