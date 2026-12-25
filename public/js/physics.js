@@ -44,8 +44,6 @@ export class CarSim {
     this.sIn += clamp(tgt - this.sIn, -rate * dt, rate * dt);
     // lining up: with the buttons let go, the car turns itself back along the road instead of running on to one side. Strength follows the Driving help setting
     const L = this.loc, T = this.T, on = [0, .5, 1][this.assist] * clamp((this.vx - 4) / 8, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)); let e = this.h - T.dh(L.i, L.f); e = Math.atan2(Math.sin(e), Math.cos(e)); this.sE = this.sIn;
-    // full help also slows down for corners: with the gas held flat, the car still gets down to a speed at which it can turn
-    let gas = inp.thr, stop = inp.brk; if (this.assist == 2 && this.prof && this.vx > 9 && Math.abs(e) < 1.1 && this.hbv < .1) { const n = T.n, i = L.i + Math.round(this.vx * .22 / T.ds) + 1, tv = Math.min(this.prof[i % n], this.prof[(i + 2) % n]) * .95, x = this.vx - tv; this.slow = x > 0; if (x > -.6) gas *= clamp(-x / .6, 0, 1); if (x > .5) stop = Math.max(stop, Math.min(1, (x - .5) / 3)); }
     if (on > 0 && Math.abs(e) < 1.1) {
       const edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), turn = v * T.k[(L.i + Math.round(v * .12 / T.ds)) % T.n] * .9 + (edge - e) * 3.2, back = clamp(turn / top, -.8, .8);
       const out = this.sIn * e > 0 ? clamp((Math.abs(e) - .24) / .32, 0, 1) * clamp((v - 12) / 15, 0, 1) * .7 : 0; // pointing far off the road already: holding the button turns it less and less
@@ -58,7 +56,7 @@ export class CarSim {
     if (w > 0) st += (own - st) * w;
     this.steer = clamp(st, -.6, .6);
     // pedals travel like real ones: the brake bites progressively and releases quickly, the handbrake pulls in and lets go gradually
-    const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(gas - this.thr, -9 * dt, ta * dt); this.brk += clamp(stop - this.brk, -6.5 * dt, ba * dt);
+    const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(inp.thr - this.thr, -9 * dt, ta * dt); this.brk += clamp(inp.brk - this.brk, -6.5 * dt, ba * dt);
     this.hb = inp.hb; this.hbv += clamp((inp.hb && v > .3 ? 1 : inp.hb ? .4 : 0) - this.hbv, -dt / .5, dt / .24); this.drift += (this.hbv - this.drift) * Math.min(1, dt * (this.hbv > this.drift ? 7 : 1.6));
   }
   step(dt) {
