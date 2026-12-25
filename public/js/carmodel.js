@@ -1,6 +1,8 @@
 // Builds drawable cars from the Blender GLBs: merges parts, paints liveries, animates wheels and body.
 import * as THREE from 'three';
-import { toFloat, SPONSORS } from './world.js';
+import { toFloat, SPONSORS, now } from './world.js';
+
+
 
 const LOOK = { black: [.012, .012, .013], carbon: [.022, .023, .026], rubber: [.017, .017, .018], tyremark: [.75, .60, .05], caliper: [.62, .03, .02], rim: [.075, .078, .085], disc: [.30, .29, .28], chrome: [.75, .76, .78], lampglass: [.05, .055, .06], glass: [.006, .008, .010], led: [.9, .95, 1], tail: [.30, 0, .004], paint: [1, 1, 1], white: [.72, .72, .70] };
 const GROUP = { black: 'solid', carbon: 'solid', rubber: 'solid', tyremark: 'solid', caliper: 'solid', white: 'solid', rim: 'metal', disc: 'metal', chrome: 'metal', glass: 'glass', lampglass: 'glass', led: 'led', tail: 'tail', paint: 'paint' };
@@ -21,7 +23,7 @@ export const SCHEMES = [
   { a: '#b80f16', b: '#f4f3ef', c: '#17181b', n: 7 }, { a: '#0d3f9e', b: '#f0c400', c: '#0a1430', n: 21 }, { a: '#f1f1ee', b: '#d4141c', c: '#17223a', n: 44 }, { a: '#e9b500', b: '#16171a', c: '#ffffff', n: 88 }, { a: '#1b1d21', b: '#d9601a', c: '#e8e6df', n: 5 }, { a: '#0a6b52', b: '#e9e2cf', c: '#c99a2e', n: 33 }, { a: '#d9560c', b: '#0f2a55', c: '#f3f3f0', n: 12 }, { a: '#8f9aa5', b: '#b80f16', c: '#1a1c20', n: 63 }];
 
 export function livery(sc, size, style, kind) {
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), S = size; const X = x => (x + 2.5) / 5 * S, T = y => (1.1 - y) / 2.2 * .5 * S, L = z => S - z / 1.35 * .25 * S, R = z => .75 * S - z / 1.35 * .25 * S, F = '"Saira Extra Condensed", "Arial Narrow", sans-serif', px = m => m * S / 5;
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), S = size; const X = x => (x + 2.5) / 5 * S, T = y => (1.1 - y) / 2.2 * .5 * S, L = z => S - z / 1.35 * .25 * S, R = z => .75 * S - z / 1.35 * .25 * S, F = '"Saira Extra Condensed", "Baloo 2", "Arial Narrow", sans-serif', px = m => m * S / 5;
   g.fillStyle = sc.a; g.fillRect(0, 0, S, S); const poly = (P, f, col) => { g.fillStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), f(y)) : g.moveTo(X(x), f(y))); g.closePath(); g.fill(); };
   // top
   if (style == 0) { for (const s of [1, -1]) { poly([[2.5, .07 * s], [2.5, .30 * s], [-2.5, .34 * s], [-2.5, .09 * s]], T, sc.b); poly([[2.5, .33 * s], [2.5, .355 * s], [-2.5, .395 * s], [-2.5, .37 * s]], T, sc.b); } }
@@ -32,6 +34,12 @@ export function livery(sc, size, style, kind) {
     if (style == 0) { poly([[2.5, .0], [2.5, .20], [-2.5, .36], [-2.5, 0]], f, sc.c); poly([[2.5, .215], [2.5, .235], [-2.5, .42], [-2.5, .38]], f, sc.b); }
     if (style == 1) { poly([[1.2, 0], [.55, 1.35], [.15, 1.35], [.8, 0]], f, sc.b); poly([[.74, 0], [.09, 1.35], [0, 1.35], [.65, 0]], f, sc.c); poly([[-1.35, 0], [-1.95, 1.35], [-2.5, 1.35], [-2.5, 0]], f, sc.b); poly([[2.5, 0], [2.5, .28], [1.9, .28], [1.7, 0]], f, sc.c); }
     if (style == 2) { poly([[2.5, 0], [2.5, .34], [.6, .30], [-1.2, .62], [-2.5, .95], [-2.5, 0]], f, f == R ? sc.b : sc.c); poly([[2.5, .34], [.6, .30], [-1.2, .62], [-2.5, .95], [-2.5, 1.0], [-1.2, .66], [.6, .33], [2.5, .37]], f, f == R ? sc.c : sc.b); }
+  }
+  if (now.india) { // lorry-style art: borders along the sills, flowers on the panels
+    const tri = (f, y0, h, w, c1, c2) => { poly([[2.5, y0], [2.5, y0 + h], [-2.5, y0 + h], [-2.5, y0]], f, c1); for (let x = -2.5; x < 2.5; x += w) poly([[x, y0], [x + w / 2, y0 + h], [x + w, y0]], f, c2); }, bead = (x, y, r, c1) => { g.fillStyle = c1; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); };
+    const bloom = (x, y, r, q = [sc.b, '#ffd23f', sc.a]) => { bead(x, y, r * 1.06, sc.c); for (const [n, k, c, o] of [[12, 1, q[0], 0], [12, .68, q[1], .26], [8, .42, q[2], 0]]) { g.fillStyle = c; for (let i = 0; i < n; i++) { g.save(); g.translate(x, y); g.rotate(i / n * 6.2832 + o); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * k * .3, -r * k * .55, 0, -r * k); g.quadraticCurveTo(-r * k * .3, -r * k * .55, 0, 0); g.fill(); g.restore(); } } bead(x, y, r * .13, '#fff6e6'); };
+    for (const f of [L, R]) { tri(f, .05, .07, .10, '#ffc21a', '#b3161b'); for (let x = -2.45; x < 2.5; x += .1) bead(X(x), f(.40), px(.022), x % .2 < .1 && x % .2 > -.1 ? '#ffc21a' : '#fff6e6'); if (kind != 'formula') { bloom(X(.78), f(.60), px(.17)); bloom(X(-.62), f(.60), px(.17)); } }
+    for (const e of [1, -1]) for (let x = -2.45; x < 2.5; x += .1) bead(X(x), T(.80 * e), px(.02), x % .2 < .1 && x % .2 > -.1 ? '#ffc21a' : '#fff6e6'); if (kind != 'formula') { bloom(X(1.28), T(0), px(.30)); bloom(X(-1.72), T(0), px(.36)); }
   }
   const txt = (s, x, y, h, col, rot, mir, w) => { g.save(); g.translate(x, y); g.rotate(rot); if (mir) g.scale(-1, 1); g.font = `800 ${h}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, 0, h * .05, w); g.restore(); };
   const plate = (x, y, w, h, rot, mir, big) => { g.save(); g.translate(x, y); g.rotate(rot); if (mir) g.scale(-1, 1); g.fillStyle = '#f7f7f4'; g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, h * .12) : g.rect(-w / 2, -h / 2, w, h); g.fill(); g.fillStyle = '#c8161d'; g.fillRect(-w / 2, h * .33, w, h * .17); g.fillStyle = '#111'; g.font = `800 ${big}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sc.n, 0, -h * .055); g.restore(); };

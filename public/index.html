@@ -1,10 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Monte Vento GT</title>
 <meta name="description" content="Realistic 3D car racing in your browser. Seven cars, four maps, and two-player rooms with a code. No sign-in needed.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700;800&family=Saira+Semi+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14171c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Monte Vento"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
+@font-face{font-family:"Saira Extra Condensed";font-weight:700;font-display:swap;src:url(fonts/saira-extra-condensed-latin-700-normal.woff2)}
+@font-face{font-family:"Saira Extra Condensed";font-weight:800;font-display:swap;src:url(fonts/saira-extra-condensed-latin-800-normal.woff2)}
+@font-face{font-family:"Saira Semi Condensed";font-weight:400;font-display:swap;src:url(fonts/saira-semi-condensed-latin-400-normal.woff2)}
+@font-face{font-family:"Saira Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/saira-semi-condensed-latin-600-normal.woff2)}
+@font-face{font-family:"Saira Semi Condensed";font-weight:800;font-display:swap;src:url(fonts/saira-semi-condensed-latin-800-normal.woff2)}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-latin-800-normal.woff2);unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-family:"Baloo 2";font-weight:800;font-display:swap;src:url(fonts/baloo-2-devanagari-800-normal.woff2);unicode-range:U+900-97F,U+200C-200D,U+25CC}
 :root{color-scheme:dark;--red:#e0261c;--ink:#fff;--glass:rgba(14,17,22,.78);--line:rgba(255,255,255,.18);--num:"Saira Extra Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#7fa9d4;color:var(--ink);font:16px/1.45 "Saira Semi Condensed","Arial Narrow",system-ui,sans-serif}
@@ -41,16 +48,24 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
 .keys{font-size:14px;opacity:.9;margin:0!important}.touch .keys:not(#nofull){display:none}.nofs .fsopt,.nofs #bfull{display:none}
 #rform .row button{flex:none}
 /* one tab at a time, so the menu never needs scrolling */
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#tabs button{padding:0 4px;font-size:15px}
+#tabs{display:grid;grid-template-columns:.8fr .8fr 1fr 1.05fr 1.2fr;gap:4px}#tabs button{padding:0 2px;font-size:15px}
+#menu header{display:flex;align-items:center;justify-content:space-between;gap:10px}#menu header .inst{flex:none;min-height:38px;font-size:15px;border:1px solid rgba(255,255,255,.5)}
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:9px}#themes button{padding:0;overflow:hidden;display:grid;border:2px solid transparent;background:rgba(255,255,255,.12);font-size:17px}#themes img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}#themes span{padding:9px 4px 10px}#themes button[aria-pressed=true]{border-color:#fff;background:#fff;color:#14171c}.tnote{font-size:15px}
+body:not(.india) .ionly{display:none!important}#hsteps{margin:0;padding-left:22px;display:grid;gap:8px}
+/* Indian look: marigold and maroon, with a scalloped garland along the top of the menu */
+.india{--red:#c9470a}.india .big:hover{background:#e0590f}.india #load{background:linear-gradient(#7a1f4a,#d9541a 40%,#ffb347 62%,#5a2a1a 62%,#2c1210)}.india #bar{background:repeating-linear-gradient(90deg,#ff9933 0 22px,#fff 22px 44px,#138808 44px 66px)}
+.india #menu{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='26'%3E%3Cpath d='M0 0h44v3Q22 22 0 3z' fill='%23137a45'/%3E%3Cg fill='%23f07a0c'%3E%3Ccircle cx='0' cy='6' r='5'/%3E%3Ccircle cx='15' cy='13' r='4.6'/%3E%3Ccircle cx='29' cy='13' r='4.6'/%3E%3Ccircle cx='44' cy='6' r='5'/%3E%3C/g%3E%3Cg fill='%23ffc21a'%3E%3Ccircle cx='7.5' cy='10.5' r='4.6'/%3E%3Ccircle cx='22' cy='14.5' r='4.6'/%3E%3Ccircle cx='36.5' cy='10.5' r='4.6'/%3E%3Ccircle cx='22' cy='22' r='3.4'/%3E%3C/g%3E%3C/svg%3E") 0 0/44px 26px repeat-x,linear-gradient(90deg,rgba(58,10,30,.94),rgba(58,10,30,.82) 78%,rgba(58,10,30,0))}
 #menu{gap:12px}#menu>*{flex:none}#menu h1{font-size:46px}#go{order:9;margin-top:auto;min-height:58px;position:sticky;bottom:0}
-[data-tab=car] #menu>[data-t]:not([data-t=car]),[data-tab=map] #menu>[data-t]:not([data-t=map]),[data-tab=friend] #menu>[data-t]:not([data-t=friend]),[data-tab=set] #menu>[data-t]:not([data-t=set]){display:none}#ropen{display:none}
-@media(max-width:820px) and (orientation:portrait){#menu{inset:auto 0 0 0;width:100%;max-height:86%;gap:10px;padding:30px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(12,15,20,.95) 86%,rgba(12,15,20,0))}#menu h1{font-size:34px}#rshow{font-size:30px;letter-spacing:.04em}#go{min-height:54px}}
-@media(max-width:820px) and (orientation:portrait) and (max-height:620px){#menu h1,#mtext,.keys{display:none}#menu{gap:8px;padding-top:26px}}
-@media(max-height:560px) and (orientation:landscape){#menu{width:min(420px,54%);padding:10px 16px 10px;gap:7px;background:linear-gradient(90deg,rgba(12,15,20,.94),rgba(12,15,20,.86) 84%,rgba(12,15,20,0))}#menu header,#mtext,.keys,#mfull{display:none!important}#go{min-height:46px;font-size:26px}#maps button{font-size:13px}#maps span{padding:3px 1px 4px}#maps img{aspect-ratio:16/8}.opt button,#tabs button{min-height:40px}.pick b{font-size:28px}#rform,#rin{gap:5px;padding:8px 10px}#rlist li{padding:4px 0}#rshow{font-size:30px}}
+[data-tab=car] #menu>[data-t]:not([data-t=car]),[data-tab=map] #menu>[data-t]:not([data-t=map]),[data-tab=friend] #menu>[data-t]:not([data-t=friend]),[data-tab=set] #menu>[data-t]:not([data-t=set]),[data-tab=theme] #menu>[data-t]:not([data-t=theme]){display:none}#ropen{display:none}
+@media(max-width:820px) and (orientation:portrait){#menu{inset:auto 0 0 0;width:100%;max-height:86%;gap:10px;padding:30px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(12,15,20,.95) 86%,rgba(12,15,20,0))}.india #menu{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22'%3E%3Cpath d='M0 0h44v3Q22 22 0 3z' fill='%23137a45'/%3E%3Cg fill='%23f07a0c'%3E%3Ccircle cx='0' cy='6' r='5'/%3E%3Ccircle cx='15' cy='13' r='4.6'/%3E%3Ccircle cx='29' cy='13' r='4.6'/%3E%3Ccircle cx='44' cy='6' r='5'/%3E%3C/g%3E%3Cg fill='%23ffc21a'%3E%3Ccircle cx='7.5' cy='10.5' r='4.6'/%3E%3Ccircle cx='22' cy='14.5' r='4.6'/%3E%3Ccircle cx='36.5' cy='10.5' r='4.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/44px 22px repeat-x,rgba(58,10,30,.93)}#menu h1{font-size:34px}#rshow{font-size:30px;letter-spacing:.04em}#go{min-height:54px}}
+@media(max-width:820px) and (orientation:portrait) and (max-height:620px){#menu header,#mtext,.keys,.tnote{display:none!important}#menu{gap:8px;padding-top:26px}}
+@media(max-height:560px) and (orientation:landscape){#menu{width:min(420px,54%);padding:10px 16px 10px;gap:7px;background:linear-gradient(90deg,rgba(12,15,20,.94),rgba(12,15,20,.86) 84%,rgba(12,15,20,0))}#menu header,#mtext,.keys,.tnote,#mfull{display:none!important}.india #menu{background:linear-gradient(90deg,rgba(58,10,30,.95),rgba(58,10,30,.88) 84%,rgba(58,10,30,0))}#themes img{aspect-ratio:16/7}#themes span{padding:6px 4px 7px}#go{min-height:46px;font-size:26px}#maps button{font-size:13px}#maps span{padding:3px 1px 4px}#maps img{aspect-ratio:16/8}.opt button,#tabs button{min-height:40px}.pick b{font-size:28px}#rform,#rin{gap:5px;padding:8px 10px}#rlist li{padding:4px 0}#rshow{font-size:30px}}
+#maps span{white-space:nowrap;font-size:13px}@media(max-width:420px){#maps span{font-size:12px;padding-left:0;padding-right:0}#maps{gap:5px}}
+@media(max-height:350px) and (orientation:landscape){#menu{padding:6px 16px;gap:5px}#menu .opt button,#tabs button,#menu .inst{min-height:35px}#go{min-height:42px}#maps span{font-size:12px}}
 </style>
 <main id="menu">
- <header><h1>Monte Vento GT</h1></header>
- <nav id="tabs" aria-label="Menu"><button type="button" data-go="car">Car</button><button type="button" data-go="map">Map</button><button type="button" data-go="friend">Friend</button><button type="button" data-go="set">Settings</button></nav>
+ <header><h1>Monte Vento GT</h1><button type="button" class="inst" hidden>Install</button></header>
+ <nav id="tabs" aria-label="Menu"><button type="button" data-go="car">Car</button><button type="button" data-go="map">Map</button><button type="button" data-go="friend">Friend</button><button type="button" data-go="theme">Theme</button><button type="button" data-go="set">Settings</button></nav>
  <section aria-label="Map" data-t="map"><div id="maps"></div><p id="mtext"></p></section>
  <section data-t="car" class="pick" aria-label="Car"><button type="button" id="prev" aria-label="Previous car">‹</button><div><b id="cname">Falcata GT</b><span id="ckind">Mid-engine V8</span> <span id="ccount"></span></div><button type="button" id="next" aria-label="Next car">›</button></section>
  <div class="stats" data-t="car"><span>Speed</span><i><u id="s0"></u></i><span>Cornering</span><i><u id="s1"></u></i><span>Agility</span><i><u id="s2"></u></i></div>
@@ -61,8 +76,11 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
   <div id="rin" hidden><div class="row"><span>Room code</span><strong id="rshow"></strong><button type="button" id="rcopy">Copy code</button></div><ul id="rlist"></ul><p id="rhost"></p><button type="button" id="rleave">Leave the room</button></div>
   <p id="rnote" role="status" hidden></p>
  </section>
+ <div id="themes" data-t="theme" role="group" aria-label="Theme"><button type="button" data-v="india"><img src="assets/theme_india.jpg" alt=""><span>Indian</span></button><button type="button" data-v="classic"><img src="assets/theme_classic.jpg" alt=""><span>Classic</span></button></div>
+ <p data-t="theme" class="tnote">Changes the scenery, car paint, names and sounds. The tracks and the driving stay the same.</p>
+ <div class="opt ionly" role="group" aria-label="Menu music" data-t="theme" data-opt="music"><span>Menu music</span><div><button type="button" data-v="true">On</button><button type="button" data-v="false">Off</button></div></div>
  <button type="button" class="big" id="go">Start</button>
- <button type="button" id="mfull" data-t="set">Full screen</button><p id="nofull" data-t="set" class="keys" hidden>This browser does not let pages go full screen. Turn the phone sideways for the widest view.</p>
+ <button type="button" id="mfull" data-t="set">Full screen</button><button type="button" class="inst" data-t="set" hidden>Install on this phone</button><p id="nofull" data-t="set" class="keys" hidden>This browser does not let pages go full screen. Turn the phone sideways for the widest view.</p>
  <div class="opt solo" role="group" aria-label="Mode" data-t="map" data-opt="mode"><span>Mode</span><div><button type="button" data-v="race">Race</button><button type="button" data-v="trial">Time trial</button></div></div>
  <div class="opt raceonly" role="group" aria-label="Laps" data-t="map" data-opt="laps"><span>Laps</span><div><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button></div></div>
  <div class="opt raceonly rivals" role="group" aria-label="Rivals" data-t="map" data-opt="skill"><span>Rivals</span><div><button type="button" data-v="rookie">Rookie</button><button type="button" data-v="pro">Pro</button><button type="button" data-v="ace">Ace</button></div></div>
@@ -72,7 +90,7 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
  <div class="opt" role="group" aria-label="Graphics" data-t="set" data-opt="gfx"><span>Graphics</span><div><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div></div>
  <p id="gnote2" role="status" hidden></p>
  <p id="gnote" data-t="set" hidden>Graphics change after a reload.<button type="button" id="greload">Reload now</button></p>
- <p class="keys" data-t="set">Arrow keys or WASD to drive, Space for handbrake, C camera, F full screen, B look back, R reset, P pause, M sound. A gamepad works too.</p>
+ <p class="keys" data-t="set">Arrow keys or WASD to drive, Space for handbrake, C camera, F full screen, B look back,<span class="ionly"> H horn,</span> R reset, P pause, M sound. A gamepad works too.</p>
 </main>
 
 <style>
@@ -90,7 +108,7 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
 .touch #mini{left:50%;margin-left:-60px;bottom:8px;width:120px;height:100px}.touch #tach{right:auto;left:50%;margin-left:-60px;bottom:108px;width:120px;height:120px}
 @media(max-width:820px){#hudpos{font-size:58px}#hudpos small{font-size:28px}#board{display:none}#tcur{font-size:34px}#msg{font-size:36px}#mini{width:140px;height:118px}#tach{width:150px;height:150px}#times .o{display:none}}
 @media(max-height:520px) and (orientation:landscape){#board{display:none}.touch #tach{left:auto;right:210px;margin:0;bottom:8px;width:112px;height:112px}.touch #mini{left:18px;top:128px;bottom:auto;margin:0;width:112px;height:94px}#tools{top:64px;flex-wrap:nowrap}}
-.touch #times dl{display:none}@media(orientation:portrait){.touch #mini{bottom:290px;left:16px;margin:0}.touch #tach{bottom:156px}.touch #tl,.touch #tr,.touch #tb,.touch #tg{bottom:34px}#pads button{width:76px;height:76px}.touch #tr{left:102px}.touch #tb{right:102px}}
+.touch #mid{top:31%}.touch #msg.go{font-size:72px}.touch #times dl{display:none}@media(orientation:portrait){.touch #mini{bottom:290px;left:16px;margin:0}.touch #tach{bottom:156px}.touch #tl,.touch #tr,.touch #tb,.touch #tg{bottom:34px}#pads button{width:76px;height:76px}.touch #tr{left:102px}.touch #tb{right:102px}}
 .sheet{position:fixed;inset:0;z-index:5;display:grid;place-content:center;background:rgba(10,13,18,.55);padding:16px}.sheet>div{background:rgba(14,17,22,.95);padding:26px;width:min(620px,92vw);display:grid;gap:14px;max-height:92vh;overflow:auto}.sheet p{margin:0}.sheet.sm>div{width:min(340px,90vw)}
 #results table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#results td,#results th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}#results th{font-weight:600;opacity:.8}#results td:nth-child(n+4),#results th:nth-child(n+4){text-align:right}#results tr.me td{background:#fff;color:#14171c;font-weight:600}.row{display:flex;gap:10px}.row button{flex:1}@media(max-width:560px){#results td:nth-child(3),#results th:nth-child(3){display:none}}
 </style>
@@ -99,10 +117,11 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
  <div id="times"><div id="tcur">0:00.000</div><div id="delta"></div><dl><dt>Last</dt><dd id="tlast"></dd><dt>Best</dt><dd id="tbest"></dd><dt class="o">Record</dt><dd class="o" id="trec"></dd></dl></div>
  <div id="mid"><div id="lights"><i></i><i></i><i></i><i></i><i></i></div><div id="msg" role="status"></div></div>
  <canvas id="mini" aria-hidden="true"></canvas><canvas id="tach" aria-hidden="true"></canvas>
- <div id="tools"><button type="button" id="bpause">Pause</button><button type="button" id="bcam">Camera</button><button type="button" id="breset">Reset</button><button type="button" id="bfull">Full screen</button></div>
+ <div id="tools"><button type="button" id="bpause">Pause</button><button type="button" id="bcam">Camera</button><button type="button" id="breset">Reset</button><button type="button" id="bhorn" class="ionly">Horn</button><button type="button" id="bfull">Full screen</button></div>
  <div id="pads"><button type="button" id="tl" aria-label="Steer left">◀</button><button type="button" id="tr" aria-label="Steer right">▶</button><button type="button" id="tb">Brake</button><button type="button" id="tg">Gas</button></div>
 </div>
 <div class="sheet sm" id="pause" hidden><div role="dialog" aria-label="Paused"><h2>Paused</h2><button type="button" class="big" id="resume">Resume</button><button type="button" id="restart">Restart race</button><button type="button" id="quit">Back to garage</button></div></div>
+<div class="sheet sm" id="howto" hidden><div role="dialog" aria-label="Install the game"><h2>Install the game</h2><ol id="hsteps"></ol><button type="button" class="big" id="hok">OK</button></div></div>
 <div class="sheet" id="results" hidden><div role="dialog" aria-label="Results"><h2 id="rtitle">Results</h2><p id="rsub"></p><table><thead><tr><th>Pos</th><th>Driver</th><th>Car</th><th>Time</th><th>Best lap</th></tr></thead><tbody id="rtab"></tbody></table><div class="row"><button type="button" class="big" id="again">Race again</button><button type="button" id="tomenu">Back to garage</button></div></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
 <script type="module" src="js/main.js"></script>

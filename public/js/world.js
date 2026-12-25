@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export function toFloat(g) {
   for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], s = a.itemSize, f = new Float32Array(a.count * s); for (let i = 0; i < a.count; i++) for (let j = 0; j < s; j++) f[i * s + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, s)); } return g;
 }
+export const now = { india: false }; // which theme is showing
 export const SPONSORS = ['VENTO OIL', 'Kaltra Tyres', 'NORDHAUS', 'Lumeo', 'Altura Air', 'PISTA 33', 'Ferrovia', 'Quill & Co', 'Halden Tools', 'ORBITEL', 'Sorella Caffè', 'Tarn Watches', 'MONTE VENTO GP'];
 
 export function makeTrack(J) {
@@ -62,9 +63,9 @@ function bannerAtlas(title) {
   for (let k = 0; k < 13; k++) {
     const x = (k % 2) * 1024, y = (k >> 1) * 128; g.fillStyle = st[k][0]; g.fillRect(x, y, 1024, 128); g.fillStyle = st[k][1];
     g.globalAlpha = .9; g.fillRect(x + 26, y + 18, 14, 92); g.fillRect(x + 48, y + 18, 5, 92); g.fillRect(x + 984, y + 18, 14, 92); g.fillRect(x + 971, y + 18, 5, 92); g.globalAlpha = 1;
-    g.font = `${k % 3 == 1 ? 'italic ' : ''}800 92px "Saira Semi Condensed", Arial Narrow, sans-serif`; g.fillText(k == 12 && title ? title.toUpperCase() + ' GP' : SPONSORS[k], x + 512, y + 68, 860);
+    g.font = `${k % 3 == 1 ? 'italic ' : ''}800 92px "Saira Semi Condensed", "Baloo 2", Arial Narrow, sans-serif`; g.fillText(k == 12 && title ? title.toUpperCase() + ' GP' : SPONSORS[k], x + 512, y + 68, 860);
   }
-  g.fillStyle = '#fff'; g.fillRect(0, 896, 1024, 128); g.fillStyle = '#111'; g.font = '800 104px "Saira Semi Condensed", Arial Narrow, sans-serif';
+  g.fillStyle = '#fff'; g.fillRect(0, 896, 1024, 128); g.fillStyle = '#111'; g.font = '800 104px "Saira Semi Condensed", "Baloo 2", Arial Narrow, sans-serif';
   ['150', '100', '50', ''].forEach((t, k) => g.fillText(t, 128 + k * 256, 966));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t;
 }
@@ -103,7 +104,7 @@ export function makeSky(tex, sun, th = THEMES.monte) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); m.frustumCulled = false; m.renderOrder = -10; return m;
 }
 
-export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, time, aniso, theme: th, map, title }) {
+export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, time, aniso, theme: th, map, title, india }) {
   const SNOW = map == 'fjell', MESA = map == 'mesa', CITY = map == 'porto', flora = J.flora || ['spruce', 'broad'];
   const rep = (t, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t; };
   rep(tex.asphalt, 1); rep(tex.grass, 1); rep(tex.gravel, 1); rep(tex.asphalt_n); rep(tex.grass_n); rep(tex.gravel_n); rep(tex.bark, 1);
@@ -220,17 +221,17 @@ export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, ti
   if (J.rocks && J.rocks.length && boulder) { const rc = {}; J.rocks.forEach(r => (rc[Math.floor(r[0] / 260) + '_' + Math.floor(r[1] / 260)] ||= []).push(r)); for (const k in rc) inst(boulder, solidM, rc[k], (im, r, i) => { qt.setFromAxisAngle(up, r[4]); mtx.compose(new THREE.Vector3(r[0], r[2], -r[1]), qt, new THREE.Vector3(r[3], r[3] * .85, r[3])); im.setMatrixAt(i, mtx); im.setColorAt(i, col.setScalar(.85 + .3 * ((i * 13) % 7) / 7)); }, true); }
 
   // --- crowd
-  const pg = (() => { // small seated figure
+  const mkP = turban => { // small seated figure
     const g = [], add = (b, x, y, z, c) => { b.translate(x, y, z); const n = b.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); b.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.push(b.index ? b.toNonIndexed() : b); };
-    const skin = [.60, .40, .30], hair = [.06, .045, .035], tor = new THREE.CylinderGeometry(.21, .155, .50, 8, 1); tor.scale(1, 1, .62); add(tor, 0, .27, 0, [1, 1, 1]);
+    const skin = india ? [.34, .19, .11] : [.60, .40, .30], hair = turban ? [1, 1, 1] : [.06, .045, .035], tor = new THREE.CylinderGeometry(.21, .155, .50, 8, 1); tor.scale(1, 1, .62); add(tor, 0, .27, 0, [1, 1, 1]);
     for (const s of [-1, 1]) { const a = new THREE.BoxGeometry(.075, .40, .085); a.rotateX(-.5); a.rotateZ(s * .16); add(a, s * .235, .31, .07, [.9, .9, .9]); add(new THREE.BoxGeometry(.13, .12, .40), s * .09, .07, .21, [.09, .10, .15]); }
-    add(new THREE.IcosahedronGeometry(.098, 1), 0, .645, .01, skin); add(new THREE.SphereGeometry(.108, 7, 4, 0, 6.3, 0, 1.7), 0, .66, -.012, hair);
+    add(new THREE.IcosahedronGeometry(.098, 1), 0, .645, .01, skin); add(turban ? new THREE.SphereGeometry(.15, 8, 5, 0, 6.3, 0, 1.9).scale(1, .82, 1) : new THREE.SphereGeometry(.108, 7, 4, 0, 6.3, 0, 1.7), 0, turban ? .69 : .66, -.012, hair);
     const n = g.reduce((a, b) => a + b.attributes.position.count, 0), out = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3]]) { const a = new Float32Array(n * s); let o = 0; for (const b of g) { a.set(b.attributes[k].array, o); o += b.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, s)); } return out;
-  })();
+  }; const pg = mkP(false), pgT = india ? mkP(true) : pg;
   const pm = new S({ vertexColors: true, roughness: .9 }); pm.onBeforeCompile = s => { s.uniforms.time = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <begin_vertex>', '#include <begin_vertex>\n float ph=instanceMatrix[3].x*7.3+instanceMatrix[3].y*3.1+instanceMatrix[3].z*5.7; transformed.y+=max(0.,sin(time*(2.+fract(ph)*3.)+ph))*.09*step(.55,fract(ph*1.7)); transformed.x+=sin(time*1.7+ph)*.02;'); };
   const cc = {}; J.crowd.forEach((p, i) => { if (i % q.crowdSkip) return; (cc[Math.floor(p[0] / 90) + '_' + Math.floor(p[1] / 90)] ||= []).push(p); });
-  const shirts = [0xc8161d, 0xf2f2f0, 0x0a3a8c, 0xe8c600, 0x23262b, 0x7d8790, 0xd8600a, 0x2f8f5b, 0xb9c7d8, 0xe9e4d6].map(c => new THREE.Color(c));
-  for (const k in cc) inst(pg, pm, cc[k], (im, p, i) => { qt.setFromAxisAngle(up, p[3] + Math.PI + (((i * 31) % 10) - 5) * .05); mtx.compose(new THREE.Vector3(p[0], p[2], -p[1]), qt, new THREE.Vector3(1, .9 + ((i * 17) % 10) * .025, 1)); im.setMatrixAt(i, mtx); im.setColorAt(i, shirts[(i * 7 + (i >> 3)) % 10]); }, false);
+  const shirts = (india ? [0xe8650a, 0xf6efe0, 0xd6246e, 0xf0b000, 0x0f7a48, 0x1246a0, 0xc41620, 0xffffff, 0x7d1f8a, 0xff8a1f] : [0xc8161d, 0xf2f2f0, 0x0a3a8c, 0xe8c600, 0x23262b, 0x7d8790, 0xd8600a, 0x2f8f5b, 0xb9c7d8, 0xe9e4d6]).map(c => new THREE.Color(c));
+  for (const k in cc) for (const [h, geo] of india ? [[0, pg], [1, pgT]] : [[0, pg]]) inst(geo, pm, india ? cc[k].filter((_, i) => (i % 5 < 2) == !!h) : cc[k], (im, p, i) => { qt.setFromAxisAngle(up, p[3] + Math.PI + (((i * 31) % 10) - 5) * .05); mtx.compose(new THREE.Vector3(p[0], p[2], -p[1]), qt, new THREE.Vector3(1, .9 + ((i * 17) % 10) * .025, 1)); im.setMatrixAt(i, mtx); im.setColorAt(i, shirts[(i * 7 + (i >> 3)) % 10]); }, false);
 
   // --- tyre walls
   const pr = []; for (let k = 0; k < 4; k++) { const b = k * .27; pr.push([.27, b + .02], [.325, b + .07], [.325, b + .20], [.27, b + .25]); } pr.push([.16, 1.06], [.15, .9]);
