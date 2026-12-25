@@ -104,7 +104,7 @@ function setupRace() {
   clearCars(); const race = ro.mode == 'race', keys = grid.filter(k => parts[k]), sf = J.sf * J.ds, slots = race ? 8 : 1; prof = speedProfile(T, CARS[cfg.car], SKILL[ro.skill]); profP = speedProfile(T, CARS[cfg.car], .90);
   if (plan) return setupShared(sf); const mySlot = race ? 7 : 0, schemes = SCHEMES.map((_, i) => i).filter(i => i != cfg.scheme);
   for (let s = 0; s < slots; s++) {
-    const ds = sf - 8 - s * 8, d = s % 2 ? 2.6 : -2.6; if (s == mySlot) { const c = new CarSim(T, CARS[cfg.car]); c.place(ds, d); c.assist = cfg.assist; P = G.P = c; c.sNow = 0; pm = addEnt(c, cfg.car, cfg.scheme, 'You', true); pm.prog = ds - sf; }
+    const ds = sf - 8 - s * 8, d = s % 2 ? 2.6 : -2.6; if (s == mySlot) { const c = new CarSim(T, CARS[cfg.car]); c.place(ds, d); c.assist = cfg.assist; c.prof = profP; P = G.P = c; c.sNow = 0; pm = addEnt(c, cfg.car, cfg.scheme, 'You', true); pm.prog = ds - sf; }
     else { const i = ents.filter(e => !e.isP).length, k = keys[(i + 1) % keys.length], r = new Rival(T, CARS[cfg.car], 1, prof, CARS[k].geo); // rivals match the pace of the car you picked
       r.place(ds, d); r.pace = 1.012 - i * .011; addEnt(r, k, schemes[i], DRIVERS[i], false).prog = ds - sf; }
   }
@@ -116,7 +116,7 @@ function finishSetup() {
 }
 function setupShared(sf) { // both players build the same line-up from the host's plan
   const me = net.host ? 'h' : 'g', hs = plan.slots.find(q => q.k == 'h').key; prof = speedProfile(T, CARS[hs], SKILL[ro.skill]); let n = 0;
-  plan.slots.forEach((q, s) => { const ds = sf - 8 - s * 8, d = s % 2 ? 2.6 : -2.6; let e; if (q.k == me) { const c = new CarSim(T, CARS[cfg.car]); c.place(ds, d); c.assist = cfg.assist; P = G.P = c; e = pm = addEnt(c, cfg.car, cfg.scheme, 'You', true); e.human = 1; } else if (q.k == 'ai') { const r = new NetRival(T, CARS[hs], 1, prof, CARS[q.key].geo); r.place(ds, d); r.pace = 1.012 - n * .011; r.net = !net.host; e = addEnt(r, q.key, q.sc, q.name, false); e.ai = n++; } else { const r = new Remote(T, CARS[q.key]); r.place(ds, d); e = net.ent = addEnt(r, q.key, q.sc, q.name, false); e.human = 1; } e.prog = ds - sf; });
+  plan.slots.forEach((q, s) => { const ds = sf - 8 - s * 8, d = s % 2 ? 2.6 : -2.6; let e; if (q.k == me) { const c = new CarSim(T, CARS[cfg.car]); c.place(ds, d); c.assist = cfg.assist; c.prof = profP; P = G.P = c; e = pm = addEnt(c, cfg.car, cfg.scheme, 'You', true); e.human = 1; } else if (q.k == 'ai') { const r = new NetRival(T, CARS[hs], 1, prof, CARS[q.key].geo); r.place(ds, d); r.pace = 1.012 - n * .011; r.net = !net.host; e = addEnt(r, q.key, q.sc, q.name, false); e.ai = n++; } else { const r = new Remote(T, CARS[q.key]); r.place(ds, d); e = net.ent = addEnt(r, q.key, q.sc, q.name, false); e.human = 1; } e.prog = ds - sf; });
   finishSetup();
 }
 const recKey = () => 'best.' + cfg.map + '.' + cfg.car + (cfg.rain ? '.wet' : '');

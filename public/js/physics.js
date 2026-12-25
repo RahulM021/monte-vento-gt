@@ -21,11 +21,11 @@ export const CARS = {
 export class CarSim {
   constructor(T, spec) {
     this.T = T; this.c = spec; this.g = { ...GEO, ...spec.geo }; this.x = this.y = this.h = 0; this.vx = this.vy = this.r = 0; this.loc = { i: 0, f: 0, s: 0, d: 0, nx: 0, ny: 1, near: -1 };
-    this.gear = 1; this.rpm = spec.idle; this.shift = 0; this.steer = 0; this.sIn = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.assist = 2; this.auto = true;
+    this.gear = 1; this.rpm = spec.idle; this.shift = 0; this.steer = 0; this.sIn = this.sE = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.assist = 2; this.auto = true;
     this.slipF = this.slipR = 0; this.surf = [0, 0, 0, 0]; this.hit = 0; this.hitX = 0; this.lapS = 0; this.spin = 0; this.spinR = 0; this.ax = this.ay = 0; this.z = 0; this.pitch = this.roll = 0; this.grade = 0; this.bank = 0; this.wheelLock = 0; this.hbv = 0; this.drift = 0; this.clutch = 1; this.aF = this.aR = 0; this.fb = 0; this.upshifted = 0; this.slide = 0;
   }
   place(s, d, v = 0) {
-    const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.clutch = 1; this.loc.near = -1;
+    const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = this.sE = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.clutch = 1; this.loc.near = -1;
     this.T.locate(this.x, this.y, -1, this.loc); this.track(); if (v > 5) { while (this.gear < 6 && this.rpmAt(this.gear) > this.c.red * .8) this.gear++; } this.rpm = Math.max(this.c.idle, this.rpmAt(this.gear));
   }
   rpmAt(g) { return Math.abs(this.vx) / .352 * this.c.gears[g - 1] * this.c.final * 9.549; }
@@ -37,19 +37,28 @@ export class CarSim {
     const gr = T.grade[L.i] + (T.grade[(L.i + 1) % T.n] - T.grade[L.i]) * L.f, bk = T.mix(T.bank, L.i, L.f) * (Math.abs(L.d) < 8 ? 1 : 0); this.grade = gr * c + bk * s; this.bank = -gr * s + bk * c;
   }
   controls(inp, dt) { // smooth keyboard steering, speed-aware lock
-    const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog, grip = Math.min(1, this.T.grip || 1), aLat = c.mu * grip * (G + c.aero * v * v / c.mass);
+    const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog, help = this.help = this.assist == 2 ? 1 + .18 * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) : 1, grip = Math.min(1, this.T.grip || 1) * help, aLat = c.mu * grip * (G + c.aero * v * v / c.mass);
     // buttons: a tap is a small nudge and holding builds to full lock; cars with a lot of grip build up more gently, so all of them answer alike
     const q = clamp((v - 9) / 16, 0, 1), calm = Math.sqrt(clamp(19 / aLat, .55, 1)), build = (4.6 - 2.2 * q + 4.2 * q * Math.abs(this.sIn)) * (1 - q + q * calm);
     const rate = an ? 12 : (tgt && this.sIn * tgt < 0 ? 8 : tgt ? build : 7);
     this.sIn += clamp(tgt - this.sIn, -rate * dt, rate * dt);
+    // lining up: with the buttons let go, the car turns itself back along the road instead of running on to one side. Strength follows the Driving help setting
+    const L = this.loc, T = this.T, on = [0, .5, 1][this.assist] * clamp((this.vx - 4) / 8, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)); let e = this.h - T.dh(L.i, L.f); e = Math.atan2(Math.sin(e), Math.cos(e)); this.sE = this.sIn;
+    // full help also slows down for corners: with the gas held flat, the car still gets down to a speed at which it can turn
+    let gas = inp.thr, stop = inp.brk; if (this.assist == 2 && this.prof && this.vx > 9 && Math.abs(e) < 1.1 && this.hbv < .1) { const n = T.n, i = L.i + Math.round(this.vx * .22 / T.ds) + 1, tv = Math.min(this.prof[i % n], this.prof[(i + 2) % n]) * .95, x = this.vx - tv; this.slow = x > 0; if (x > -.6) gas *= clamp(-x / .6, 0, 1); if (x > .5) stop = Math.max(stop, Math.min(1, (x - .5) / 3)); }
+    if (on > 0 && Math.abs(e) < 1.1) {
+      const edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), turn = v * T.k[(L.i + Math.round(v * .12 / T.ds)) % T.n] * .9 + (edge - e) * 3.2, back = clamp(turn / top, -.8, .8);
+      const out = this.sIn * e > 0 ? clamp((Math.abs(e) - .24) / .32, 0, 1) * clamp((v - 12) / 15, 0, 1) * .7 : 0; // pointing far off the road already: holding the button turns it less and less
+      this.sE = this.sIn * (1 - out * on) + back * on * (1 - Math.abs(this.sIn));
+    }
     const lock = Math.min(.56, 2 * this.g.ax * aLat / Math.max(v * v, 1) + .085);
     const beta = v > 6 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0; let st = this.sIn * lock + clamp(beta, -.7, .7) * [.22, .36, .62][this.assist] * (1 - .35 * this.hbv); // handbrake turns: plain lock plus countersteer help
     // normal driving: the wheels follow the way the nose is travelling and add just enough angle for the front tyres' best grip, so they never wash out
-    const a = this.g.ax * 2 * (1 - c.bias), K = [.45, .62, .80][this.assist], nose = Math.atan2(this.vy + a * this.r, Math.max(v, 3)), best = [.135, .13, .125][this.assist], own = Math.min(.56, K * nose + this.sIn * (best + (1 - K) * a * aLat / Math.max(v * v, 1)) - clamp(this.r - (this.rWant || 0), -.6, .6) * (this.r * (this.r - (this.rWant || 0)) > 0 ? [.25, .50, .36 + 1.04 * clamp((32 - aLat) / 14, 0, 1)][this.assist] : [.13, .25, .36][this.assist])), w = clamp((v - 7) / 9, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) * (this.vx > 0 ? 1 : 0);
+    const a = this.g.ax * 2 * (1 - c.bias), K = [.45, .62, .80][this.assist], nose = Math.atan2(this.vy + a * this.r, Math.max(v, 3)), best = [.135, .13, .125][this.assist], own = Math.min(.56, K * nose + this.sE * (best + (1 - K) * a * aLat / Math.max(v * v, 1)) - clamp(this.r - (this.rWant || 0), -.6, .6) * (this.r * (this.r - (this.rWant || 0)) > 0 ? [.25, .50, .36 + 1.04 * clamp((32 - aLat) / 14, 0, 1)][this.assist] : [.13, .25, .36][this.assist])), w = clamp((v - 7) / 9, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) * (this.vx > 0 ? 1 : 0);
     if (w > 0) st += (own - st) * w;
     this.steer = clamp(st, -.6, .6);
     // pedals travel like real ones: the brake bites progressively and releases quickly, the handbrake pulls in and lets go gradually
-    const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(inp.thr - this.thr, -9 * dt, ta * dt); this.brk += clamp(inp.brk - this.brk, -6.5 * dt, ba * dt);
+    const ta = inp.analogT ? 20 : 4.2, ba = inp.analogT ? 20 : 2.4 + 4.6 * this.brk; this.thr += clamp(gas - this.thr, -9 * dt, ta * dt); this.brk += clamp(stop - this.brk, -6.5 * dt, ba * dt);
     this.hb = inp.hb; this.hbv += clamp((inp.hb && v > .3 ? 1 : inp.hb ? .4 : 0) - this.hbv, -dt / .5, dt / .24); this.drift += (this.hbv - this.drift) * Math.min(1, dt * (this.hbv > this.drift ? 7 : 1.6));
   }
   step(dt) {
@@ -57,7 +66,7 @@ export class CarSim {
     // surface under each wheel
     const rel = this.h - T.dh(L.i, L.f), cr = Math.cos(rel), sr = Math.sin(rel); let muF = 0, muR = 0, dragS = 0, bump = 0;
     for (let k = 0; k < 4; k++) { const lx = k < 2 ? this.g.ax : -this.g.ax, ly = k % 2 ? -this.g.trk : this.g.trk, d = L.d + lx * sr + ly * cr, q = T.surface(L.i, d), S = q == 2 && T.grass ? T.grass : SURF[q]; this.surf[k] = q; if (k < 2) muF += S.mu / 2; else muR += S.mu / 2; dragS += S.drag / 4; bump += S.bump / 4; }
-    this.bump = bump; muF *= c.mu * (T.grip || 1); muR *= c.mu * 1.10 * (T.grip || 1); if (c.awd) { const lose = muF < c.mu * .85 ? 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
+    this.bump = bump; { const hg = (T.grip || 1) * (this.help || 1); muF *= c.mu * hg; muR *= c.mu * 1.10 * hg; } if (c.awd) { const lose = muF < c.mu * .85 ? 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
     // loads
     const down = c.aero * sp * sp, W = m * G, tr = m * this.ax * .43 / wb; const Ff = Math.max(400, W * b / wb + down * .43 - tr), Fr = Math.max(400, W * a / wb + down * .57 + tr);
     // drivetrain
@@ -85,7 +94,7 @@ export class CarSim {
     const cs = Math.cos(this.steer), sn = Math.sin(this.steer), roll = Math.abs(this.vx) > .15 ? Math.sign(this.vx) * (150 + dragS * m * (.12 + .88 * Math.min(1, (sp / 20) ** 2))) * Math.min(1, Math.abs(this.vx) / 2) : 0, air = c.drag * sp * this.vx * (1 - (this.draft || 0));
     const Fx = xr + bf * cs - FyF * sn - air - roll - m * G * this.grade, Fy = FyF * cs + bf * sn + FyR - m * G * this.bank * (sp > 2 ? 1 : 0);
     let Mz = a * (FyF * cs + bf * sn) - b * FyR; const dr = this.drift, sf = Math.min(1, sp / 15); Mz -= this.r * I * ([.5, .5, .4][this.assist] + 1.7 * dr) * sf;
-    if (this.vx > 7) { const aL = (limF + limR) / m * .96, want = this.sIn * Math.min(aL / this.vx, this.vx * .34 / wb); this.rWant = want; const past = this.r * (this.r - want) > 0 ? [1.5, 2.0, 2.6][this.assist] : 1; Mz += I * past * [2.4, 4.6, 8.0][this.assist] * clamp(want - this.r, -.7, .7) * Math.min(1, (this.vx - 7) / 9) * (1 - Math.min(1, Math.max(dr, hb) * 1.6)); } // the car turns at the rate its grip allows and settles there, without overshoot
+    if (this.vx > 7) { const aL = (limF + limR) / m * .96, want = this.sE * Math.min(aL / this.vx, this.vx * .34 / wb); this.rWant = want; const past = this.r * (this.r - want) > 0 ? [1.5, 2.0, 2.6][this.assist] : 1; Mz += I * past * [2.4, 4.6, 8.0][this.assist] * clamp(want - this.r, -.7, .7) * Math.min(1, (this.vx - 7) / 9) * (1 - Math.min(1, Math.max(dr, hb) * 1.6)); } // the car turns at the rate its grip allows and settles there, without overshoot
     const ex = Math.abs(aR) - ([.20, .15, .10][this.assist] + .50 * dr); if (ex > 0 && this.vx > 5) Mz += Math.sign(aR) * Math.min(ex, .4) * Math.min(1, ex * 14 + .25) * I * [12, 26, 58][this.assist] * (1 - .55 * dr); // stability control, eased off during a drift
     if (dr > .02 && this.vx > 4) { const beta = Math.atan2(this.vy, this.vx), want = -this.sIn * .55 * Math.min(1, sp / 14); Mz += I * dr * sf * 5.2 * clamp(beta - want, -.5, .5); } // steer sets the drift angle
     const ax = Fx / m, ay = Fy / m; this.ax += (ax - this.ax) * Math.min(1, dt * 9); this.ay += (ay - this.ay) * Math.min(1, dt * 14);
