@@ -18,7 +18,7 @@ export class Post {
       void main(){ vec2 d=u-ctr; float r=length(d*vec2(asp,1.)); vec3 c=texture2D(tDiffuse,u).rgb;
         float k=blur*smoothstep(.22,1.,r)*.075; if(k>.0005){ float j=h(u)*.8; vec3 s=c; for(int i=1;i<8;i++) s+=min(texture2D(tDiffuse,u-d*k*(float(i)-j)/7.).rgb,vec3(12.)); c=s/8.; }
         c*=expo*(1.-.30*smoothstep(.45,1.15,r)); c=aces(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.10); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(u+.3)-.5)*.012; gl_FragColor=vec4(c*(1.-fade),1.); }` }));
-    this.c.addPass(this.f); this.u = this.f.uniforms;
+    this.f.needsSwap = false; /* otherwise the two buffers trade places and every second frame is drawn without edge smoothing */ this.c.addPass(this.f); this.u = this.f.uniforms;
   }
   size(w, h, pr) { this.c.setPixelRatio(pr); this.c.setSize(w, h); this.u.asp.value = w / h; }
   render(cam) { this.rp.camera = cam; this.c.render(); }

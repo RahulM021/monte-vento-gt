@@ -45,7 +45,7 @@ export class CarSim {
     // lining up: with the buttons let go, the car turns itself back along the road instead of running on to one side. Strength follows the Driving help setting
     const L = this.loc, T = this.T, on = [0, .5, 1][this.assist] * clamp((this.vx - 4) / 8, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)); let e = this.h - T.dh(L.i, L.f); e = Math.atan2(Math.sin(e), Math.cos(e)); this.sE = this.sIn;
     if (on > 0 && Math.abs(e) < 1.1) {
-      const edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), turn = v * T.k[(L.i + Math.round(v * .12 / T.ds)) % T.n] * .9 + (edge - e) * 3.2, back = clamp(turn / top, -.8, .8);
+      const edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), turn = v * T.mix(T.k, (L.i + Math.round(v * .12 / T.ds)) % T.n, L.f) * .9 + (edge - e) * 3.2, back = clamp(turn / top, -.8, .8);
       const out = this.sIn * e > 0 ? clamp((Math.abs(e) - .24) / .32, 0, 1) * clamp((v - 12) / 15, 0, 1) * .7 : 0; // pointing far off the road already: holding the button turns it less and less
       this.sE = this.sIn * (1 - out * on) + back * on * (1 - Math.abs(this.sIn));
     }
@@ -130,7 +130,7 @@ export class Rival {
   place(s, d) { this.s = s; this.d = d; this.v = 0; this.off = d; this.launch = 1; this.sync(0); }
   sync(dt) {
     const T = this.T, o = T.pos(this.s, this.d, this.o); this.x = o.x; this.y = o.y; this.i = o.i; this.f = o.f; const hy = T.dh(o.i, o.f), sl = this.v > 1 ? Math.atan2(this.vd, this.v) : 0; const nh = hy + sl + this.dyaw; if (dt) { const dh = Math.atan2(Math.sin(nh - this.h), Math.cos(nh - this.h)); this.h += dh * Math.min(1, dt * 14); this.steer += (clamp(dh / dt * .02 + T.kl[o.i] * 3, -.4, .4) - this.steer) * Math.min(1, dt * 8); } else this.h = nh;
-    this.z = T.surfZ(o.i, o.f, this.d); this.grade = T.grade[o.i]; this.bank = T.mix(T.bank, o.i, o.f);
+    this.z = T.surfZ(o.i, o.f, this.d); this.grade = T.mix(T.grade, o.i, o.f); this.bank = T.mix(T.bank, o.i, o.f);
   }
   step(dt, t, cars, go, adj) {
     const T = this.T, c = this.c, n = T.n, i = this.i, L = T.L; if (go) {
