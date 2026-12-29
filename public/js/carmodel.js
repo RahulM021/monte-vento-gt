@@ -4,7 +4,7 @@ import { toFloat, SPONSORS, now } from './world.js';
 
 
 
-const LOOK = { black: [.012, .012, .013], carbon: [.022, .023, .026], rubber: [.017, .017, .018], tyremark: [.75, .60, .05], caliper: [.62, .03, .02], rim: [.075, .078, .085], disc: [.30, .29, .28], chrome: [.75, .76, .78], lampglass: [.05, .055, .06], glass: [.006, .008, .010], led: [.9, .95, 1], tail: [.30, 0, .004], paint: [1, 1, 1], white: [.72, .72, .70], canopy: [.80, .47, .012], seat: [.22, .012, .02], skin: [.34, .17, .09], khaki: [.33, .24, .12], suita: [1, 1, 1], suitb: [1, 1, 1] };
+const LOOK = { black: [.012, .012, .013], carbon: [.022, .023, .026], rubber: [.017, .017, .018], tyremark: [.75, .60, .05], caliper: [.62, .03, .02], rim: [.075, .078, .085], disc: [.30, .29, .28], chrome: [.75, .76, .78], lampglass: [.05, .055, .06], glass: [.006, .008, .010], led: [.9, .95, 1], tail: [.30, 0, .004], paint: [1, 1, 1], white: [.72, .72, .70], canopy: [.80, .47, .012], seat: [.22, .012, .02], skin: [.34, .17, .09], khaki: [.33, .24, .12], suita: [1, 1, 1], suitb: [1, 1, 1], denim: [.035, .06, .13], tan: [.24, .11, .04] };
 const GROUP = { black: 'solid', carbon: 'solid', rubber: 'solid', tyremark: 'solid', caliper: 'solid', white: 'solid', rim: 'metal', disc: 'metal', chrome: 'metal', glass: 'glass', lampglass: 'glass', clear: 'clear', led: 'led', tail: 'tail', paint: 'paint', suita: 'suita', suitb: 'suitb' };
 
 function merge(list) {
@@ -15,17 +15,24 @@ function merge(list) {
 
 export function prepCar(gltf) { // -> { body:{solid,metal,..}, body_lod:{..}, wheelF:{..}, ... }
   const out = {}; gltf.scene.updateMatrixWorld(true);
-  gltf.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !/^(body|wheel[FR]|caliper|fork|rider)(_lod)?$/.test(p.name)) p = p.parent; if (!p) return; const low = p.name.endsWith('_lod'), wheel = p.name.startsWith('wheel'); const g = toFloat(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); const m = o.material.name; let k = GROUP[m] || 'solid'; if (low && (k == 'metal' || k == 'led')) k = 'solid'; if (low && wheel) k = 'solid'; ((out[p.name] ||= {})[k] ||= []).push([g, LOOK[m] || [.1, .1, .1]]); });
+  gltf.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !/^(body|wheel[FR]|caliper|fork|rider)(_lod)?$/.test(p.name)) p = p.parent; if (!p) return; const low = p.name.endsWith('_lod'), wheel = p.name.startsWith('wheel'); const g = toFloat(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); const m = o.material.name.replace(/\.\d+$/, ''); let k = GROUP[m] || 'solid'; if (low && (k == 'metal' || k == 'led')) k = 'solid'; if (low && wheel) k = 'solid'; ((out[p.name] ||= {})[k] ||= []).push([g, LOOK[m] || [.1, .1, .1]]); });
   for (const p in out) for (const k in out[p]) out[p][k] = merge(out[p][k]); return out;
 }
 
 export const SCHEMES = [
   { a: '#b80f16', b: '#f4f3ef', c: '#17181b', n: 7 }, { a: '#0d3f9e', b: '#f0c400', c: '#0a1430', n: 21 }, { a: '#f1f1ee', b: '#d4141c', c: '#17223a', n: 44 }, { a: '#e9b500', b: '#16171a', c: '#ffffff', n: 88 }, { a: '#1b1d21', b: '#d9601a', c: '#e8e6df', n: 5 }, { a: '#0a6b52', b: '#e9e2cf', c: '#c99a2e', n: 33 }, { a: '#d9560c', b: '#0f2a55', c: '#f3f3f0', n: 12 }, { a: '#8f9aa5', b: '#b80f16', c: '#1a1c20', n: 63 }];
 
-export function livery(sc, size, style, kind) {
+// where the number and the sponsor names go on bodies that differ from the usual shape: num [along, up, size], ad [name, along, up, height, width, background], top [along, size, facing]
+const SPOT = {
+  goliath: { num: [1.32, .56, 1.0], sy: .55, ad: [[3, -.35, .47, .17, .95, 'a'], [5, 1.32, .33, .13, .8, 'a']], top: [] },
+  rusty: { flames: 1, num: [-.62, .74, .74], ad: [], top: [] }, skarab: { num: [-.22, .55, .52], ad: [[3, .95, .62, .09, .55, 'a']], top: [[1.0, .55, -1], [-.2, .9, 1]] },
+  pixie: { num: [.02, .55, .72], ad: [[3, -.98, .74, .08, .55, 'a']], top: [[1.08, .62, -1]] }, bolide: { num: [.45, .58, .80], ad: [[3, -.95, .62, .09, .6, 'a']], top: [[1.15, .60, -1]] },
+  kivi: { num: [.02, .62, .86], ad: [[3, -1.60, .78, .075, .4, 'a'], [5, 0, .30, .085, .8, 'w']], top: [[1.35, .9, -1], [.0, 1, 1]] }, cuneo: { num: [.12, .52, .84], ad: [[3, -1.62, .66, .09, .6, 'a'], [5, .05, .33, .08, .8, 'w']], top: [[1.75, .9, -1], [-.25, .7, 1]] },
+  voltra: { num: [-.05, .57, .60], ad: [[3, -1.42, .52, .10, .6, 'a'], [5, 1.42, .66, .06, .5, 'a']], top: [[1.80, .85, -1]] }, serafina: { num: [-.14, .56, .80], ad: [[3, -1.50, .74, .085, .6, 'a'], [5, .05, .25, .09, .8, 'w']], top: [[1.55, .8, -1], [-1.55, .7, 1]] } };
+export function livery(sc, size, style, kind, key) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), S = size; const X = x => (x + 2.5) / 5 * S, T = y => (1.1 - y) / 2.2 * .5 * S, L = z => S - z / 1.35 * .25 * S, R = z => .75 * S - z / 1.35 * .25 * S, F = '"Saira Extra Condensed", "Baloo 2", "Arial Narrow", sans-serif', px = m => m * S / 5;
   g.fillStyle = sc.a; g.fillRect(0, 0, S, S); const poly = (P, f, col) => { g.fillStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), f(y)) : g.moveTo(X(x), f(y))); g.closePath(); g.fill(); };
-  if (kind == 'bike') return bikePaint(c, g, sc, S, style, F);
+  if (kind == 'bike') return bikePaint(c, g, sc, S, style, F, key);
   if (kind == 'auto') return autoPaint(c, g, sc, poly, { X, T, L, R, px, F });
   // top
   if (style == 0) { for (const s of [1, -1]) { poly([[2.5, .07 * s], [2.5, .30 * s], [-2.5, .34 * s], [-2.5, .09 * s]], T, sc.b); poly([[2.5, .33 * s], [2.5, .355 * s], [-2.5, .395 * s], [-2.5, .37 * s]], T, sc.b); } }
@@ -42,8 +49,10 @@ export function livery(sc, size, style, kind) {
   if (kind == 'formula') { // slim bodywork: small numbers on the nose and engine cover, sponsors on the sidepods
     for (const [f, m] of [[L, 1], [R, 0]]) { txt(SPONSORS[(sc.n * 3) % 12], X(-.42), f(.33), px(.17), luma(style == 1 ? sc.a : sc.c) ? '#16171a' : '#fff', 0, m, px(.85)); txt(sc.n, X(-.98), f(.68), px(.20), luma(sc.a) ? '#16171a' : '#fff', 0, m); txt(SPONSORS[(sc.n + 4) % 12], X(-2.22), f(.80), px(.10), '#fff', 0, m, px(.46)); } plate(X(1.12), T(0), px(.26), px(.22), -Math.PI / 2, 0, px(.20));
   } else {
-  for (const [f, m] of [[L, 1], [R, 0]]) { plate(X(.08), f(.56), px(.50), px(.42), 0, m, px(.40)); txt(SPONSORS[(sc.n * 3) % 12], X(-1.45), f(.79), px(.085), luma(sc.a) ? '#16171a' : '#fff', 0, m, px(.7)); txt(SPONSORS[(sc.n * 5 + 1) % 12], X(.05), f(.245), px(.10), '#fff', 0, m, px(.9)); txt(SPONSORS[(sc.n + 4) % 12], X(1.95), f(.50), px(.075), luma(sc.a) ? '#16171a' : '#fff', 0, m, px(.42)); }
-  plate(X(1.82), T(0), px(.36), px(.27), -Math.PI / 2, 0, px(.26)); plate(X(-.30), T(0), px(.46), px(.40), Math.PI / 2, 0, px(.38));
+  const q = SPOT[key] || {}, [nx, nz, ns] = q.num || [.08, .56, 1], sy = q.sy || 1, ink = v => luma(v) ? '#16171a' : '#fff';
+  if (q.flames) for (const f of [L, R]) for (const [k, col] of [[1, sc.b], [.72, '#ffd23f'], [.42, sc.c]]) { g.fillStyle = col; g.beginPath(); g.moveTo(X(.75), f(.40)); for (let i = 0; i < 5; i++) { const z = .46 + i * .105, tip = .75 - (1.05 + .35 * Math.sin(i * 2.4)) * k, d = .05 * k; g.quadraticCurveTo(X(.45), f(z - d), X(tip), f(z + .03)); g.quadraticCurveTo(X(.48), f(z + d * .6), X(.62), f(z + .052)); } g.lineTo(X(.75), f(1.0)); g.fill(); }
+  for (const [f, m] of [[L, 1], [R, 0]]) { g.save(); g.translate(X(nx), f(nz)); g.scale(1, sy); plate(0, 0, px(.50 * ns), px(.42 * ns), 0, m, px(.40 * ns)); g.restore(); for (const [k, x, z, h, w, on] of q.ad || [[3, -1.45, .79, .085, .7, 'a'], [5, .05, .245, .10, .9, 'w'], [1, 1.95, .50, .075, .42, 'a']]) { g.save(); g.translate(X(x), f(z)); g.scale(1, sy); txt(SPONSORS[(sc.n * k + (k == 5 ? 1 : k == 1 ? 4 : 0)) % 12], 0, 0, px(h), on == 'w' ? '#fff' : ink(sc[on]), 0, m, px(w)); g.restore(); } }
+  for (const [x, s, r] of q.top || [[1.82, .78, -1], [-.30, 1, 1]]) plate(X(x), T(0), px(.46 * s), px(.37 * s), r * Math.PI / 2, 0, px(.36 * s));
   }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -57,15 +66,25 @@ function autoPaint(c, g, sc, poly, { X, T, L, R, px, F }) {
   poly([[2.5, .10], [2.5, -.10], [.6, -.10], [.6, .10]], T, sc.b); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 // race bike: the texture holds one side view above the other, about 2.2 m long and 1.2 m high
-function bikePaint(c, g, sc, S, style, F) {
-  const X = x => (x + 1.1) / 2.2 * S, L = z => S - z / 2.4 * S, R = z => S / 2 - z / 2.4 * S, px = m => m * S * .435, ink = h => luma(h) ? '#16171a' : '#ffffff';
+function bikePaint(c, g, sc, S, style, F, key) {
+  const X = x => (x + 1.2) / 2.4 * S, L = z => S - z / 2.4 * S, R = z => S / 2 - z / 2.4 * S, px = m => m * S / 2.4, ink = h => luma(h) ? '#16171a' : '#ffffff';
   for (const [f, m] of [[L, 1], [R, 0]]) {
     g.save(); g.beginPath(); g.rect(0, m ? S / 2 : 0, S, S / 2); g.clip(); const poly = (P, col) => { g.fillStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), f(y)) : g.moveTo(X(x), f(y))); g.closePath(); g.fill(); };
-    if (style == 0) { poly([[1.1, 0], [1.1, .60], [.42, .52], [.0, .30], [-.6, .20], [-.6, 0]], sc.c); poly([[1.1, .62], [.42, .55], [.0, .33], [-.6, .23], [-.6, .30], [.0, .40], [.40, .62], [1.1, .70]], sc.b); poly([[1.1, .99], [.55, 1.03], [.2, .90], [.2, .94], [.55, 1.2], [1.1, 1.2]], sc.b); poly([[-.45, .70], [-1.1, .86], [-1.1, .93], [-.45, .79]], sc.b); }
-    if (style == 1) { poly([[1.1, 0], [1.1, 1.2], [.60, 1.2], [.44, .72], [.60, 0]], sc.b); poly([[.57, 1.2], [.41, .72], [.57, 0], [.49, 0], [.33, .72], [.49, 1.2]], sc.c); poly([[.10, 0], [-.10, .42], [-.6, .42], [-.6, 0]], sc.c); poly([[-.74, 0], [-.66, 1.2], [-1.1, 1.2], [-1.1, 0]], sc.b); }
-    if (style == 2) { poly([[1.1, .88], [.4, .72], [-.1, .46], [-.6, .36], [-.6, 0], [1.1, 0]], sc.b); poly([[1.1, .88], [.4, .72], [-.1, .46], [-.6, .36], [-.6, .41], [-.1, .52], [.4, .78], [1.1, .93]], sc.c); poly([[-.35, .72], [-1.1, .90], [-1.1, 1.2], [-.62, 1.2]], sc.c); }
-    const txt = (s, x, z, h, col, rot, w, edge) => { g.save(); g.translate(X(x), f(z)); g.rotate(m ? -rot : rot); if (m) g.scale(-1, 1); g.font = `italic 800 ${px(h)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (edge) { g.lineWidth = px(h) * .16; g.lineJoin = 'round'; g.strokeStyle = edge; g.strokeText(s, 0, px(h) * .05, w && px(w)); } g.fillStyle = col; g.fillText(s, 0, px(h) * .05, w && px(w)); g.restore(); };
-    txt(sc.n, .575, .875, .20, '#fff', 0, .3, '#111'); txt(SPONSORS[(sc.n * 3) % 12], .10, .275, .085, style == 1 ? ink(sc.a) : ink(style == 0 ? sc.c : sc.b), 0, .42); txt(sc.n, -.80, .925, .105, '#fff', 0, .2, '#111'); txt(SPONSORS[(sc.n + 4) % 12], .37, .46, .055, ink(style == 1 ? sc.a : style == 0 ? sc.a : sc.b), 0, .20); g.restore();
+    const txt = (s, x, z, h, col, w, edge, rot = 0, it = 'italic ') => { g.save(); g.translate(X(x), f(z)); g.rotate(m ? -rot : rot); if (m) g.scale(-1, 1); g.font = `${it}800 ${px(h)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (edge) { g.lineWidth = px(h) * .16; g.lineJoin = 'round'; g.strokeStyle = edge; g.strokeText(s, 0, px(h) * .05, w && px(w)); } g.fillStyle = col; g.fillText(s, 0, px(h) * .05, w && px(w)); g.restore(); };
+    const oval = (x, z, rx, rz, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), f(z), px(rx), px(rz), 0, 0, 6.3); g.fill(); }, ad = k => SPONSORS[k % 12];
+    if (key == 'kaze') { // square fairing: broad level bands and a number on an oval
+      poly([[1.2, 0], [1.2, .72], [-1.2, .72], [-1.2, 0]], sc.b); poly([[1.2, .72], [1.2, .765], [-1.2, .765], [-1.2, .72]], sc.c); poly([[1.2, .79], [1.2, .81], [-1.2, .81], [-1.2, .79]], sc.c); if (style == 1) poly([[.62, 0], [.50, 1.2], [.42, 1.2], [.54, 0]], sc.c);
+      oval(.42, .90, .125, .095, '#f7f7f4'); txt(sc.n, .42, .90, .17, '#111', .2, 0, 0, ''); oval(-.76, .885, .085, .062, '#f7f7f4'); txt(sc.n, -.76, .885, .11, '#111', .14, 0, 0, ''); txt(ad(sc.n * 3), .47, .645, .065, ink(sc.b), .34); txt(ad(sc.n + 4), -.25, .55, .045, ink(sc.b), .18);
+    } else if (key == 'mistral') { poly([[.02, 1.2], [.20, .55], [.32, .55], [.14, 1.2]], sc.b); poly([[-.03, 1.2], [.15, .55], [.18, .55], [.0, 1.2]], sc.c); poly([[-.50, .7], [-.42, 1.2], [-1.2, 1.2], [-1.2, .7]], style == 1 ? sc.c : sc.b); txt(sc.n, -.50, .895, .085, '#fff', .12, '#111'); txt(ad(sc.n * 3), .10, .195, .05, ink(sc.a), .24);
+    } else if (key == 'zanzara') { poly([[.45, 0], [.45, .88], [.05, 1.02], [-.10, .86], [-.10, 0]], style == 2 ? sc.c : sc.b); poly([[.45, .88], [.05, 1.02], [.05, 1.05], [.45, .92]], sc.c); poly([[-.55, .7], [-.42, 1.2], [-1.2, 1.2], [-1.2, .7]], sc.b); poly([[1.2, .7], [1.2, .9], [.78, .9], [.72, .7]], sc.b); oval(-.45, .905, .095, .068, '#f7f7f4'); txt(sc.n, -.45, .905, .115, '#111', .16); txt(ad(sc.n * 3), .20, .93, .055, ink(style == 2 ? sc.c : sc.b), .28, 0, .28);
+    } else if (key == 'baron') { poly([[.40, 0], [.40, .745], [.10, .775], [-.30, .735], [-.30, 0]], sc.b); poly([[.40, .745], [.10, .775], [-.30, .735], [-.30, .748], [.10, .790], [.40, .760]], sc.c); txt(now.india ? 'Nawab' : 'Baron', .04, .838, .085, ink(sc.a) == '#ffffff' ? '#ffd98a' : '#5a1a10', .24, 0, -.04); for (const x0 of [.86, -.86]) for (const r of [.392, .405]) { g.strokeStyle = sc.b; g.lineWidth = px(r == .392 ? .012 : .004); g.beginPath(); g.arc(X(x0), f(.33), px(r), 0, 6.3); g.stroke(); }
+    } else {
+      if (style == 0) { poly([[1.2, 0], [1.2, .62], [.42, .52], [.0, .30], [-.6, .20], [-.6, 0]], sc.c); poly([[1.2, .64], [.42, .55], [.0, .33], [-.6, .23], [-.6, .30], [.0, .40], [.40, .62], [1.2, .72]], sc.b); poly([[1.2, 1.0], [.55, 1.04], [.2, .92], [.2, .96], [.55, 1.2], [1.2, 1.2]], sc.b); poly([[-.45, .72], [-1.2, .92], [-1.2, 1.0], [-.45, .80]], sc.b); }
+      if (style == 1) { poly([[1.2, 0], [1.2, 1.2], [.62, 1.2], [.44, .72], [.60, 0]], sc.b); poly([[.59, 1.2], [.41, .72], [.57, 0], [.49, 0], [.33, .72], [.51, 1.2]], sc.c); poly([[.10, 0], [-.10, .42], [-.6, .42], [-.6, 0]], sc.c); poly([[-.74, 0], [-.66, 1.2], [-1.2, 1.2], [-1.2, 0]], sc.b); }
+      if (style == 2) { poly([[1.2, .90], [.4, .72], [-.1, .46], [-.6, .36], [-.6, 0], [1.2, 0]], sc.b); poly([[1.2, .90], [.4, .72], [-.1, .46], [-.6, .36], [-.6, .41], [-.1, .52], [.4, .78], [1.2, .95]], sc.c); poly([[-.35, .72], [-1.2, .92], [-1.2, 1.2], [-.62, 1.2]], sc.c); }
+      txt(sc.n, .565, .875, .19, '#fff', .26, '#111'); txt(ad(sc.n * 3), .10, .30, .085, style == 1 ? ink(sc.a) : ink(style == 0 ? sc.c : sc.b), .40); txt(sc.n, -.72, .92, .10, '#fff', .16, '#111'); txt(ad(sc.n + 4), .72, .795, .045, '#fff', .13);
+    }
+    g.restore();
   }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -85,14 +104,14 @@ export class CarModel {
   constructor(prep, scheme, opt = {}) {
     const C = common(), S = THREE.MeshStandardMaterial; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt); this.wheels = []; const geo = this.geo = { ax: 1.36, trk: .845, rf: .345, rr: .358, nose: 2.25, half: .93, lean: 1, dx: 0, ...(opt.geo || {}) };
     this.tail = new S({ color: 0x5a0004, emissive: 0xff0a05, emissiveIntensity: .7, roughness: .25 });
-    const P = opt.hero ? THREE.MeshPhysicalMaterial : THREE.MeshPhysicalMaterial; this.paint = new P({ map: livery(scheme, opt.size || 1024, opt.style || 0, opt.kind), metalness: .22, roughness: .42, clearcoat: 1, clearcoatRoughness: .035, envMapIntensity: 1.12 });
-    const M = { ...C, tail: this.tail, paint: this.paint }; if (geo.bike) { this.suit = [scheme.a, scheme.b].map(h => new S({ color: h, roughness: .46, envMapIntensity: .9 })); M.suita = this.suit[0]; M.suitb = this.suit[1]; }
+    const P = opt.hero ? THREE.MeshPhysicalMaterial : THREE.MeshPhysicalMaterial; this.paint = new P({ map: livery(scheme, opt.size || 1024, opt.style || 0, opt.kind, opt.key), metalness: .22, roughness: .42, clearcoat: 1, clearcoatRoughness: .035, envMapIntensity: 1.12 });
+    const M = { ...C, tail: this.tail, paint: this.paint }; if (geo.bike || prep.body.suita) { this.suit = [scheme.a, scheme.b].map(h => new S({ color: h, roughness: .46, envMapIntensity: .9 })); M.suita = this.suit[0]; M.suitb = this.suit[1]; }
     this.leanG = geo.bike ? new THREE.Group() : this.root; if (geo.bike) { this.root.add(this.leanG); this.leanG.add(this.tilt); this.lean = this.leanV = 0; } // bikes tip over as a whole, their shadow patch stays on the road
     const mk = (parts, par, low) => { for (const k in parts) { const m = new THREE.Mesh(parts[k], M[k]); m.castShadow = k != 'led' && k != 'clear'; m.receiveShadow = true; par.add(m); } };
     this.hi = new THREE.Group(); this.lo = new THREE.Group(); mk(prep.body, this.hi); mk(prep.body_lod, this.lo); this.tilt.add(this.hi, this.lo); this.hi.position.x = this.lo.position.x = geo.dx; if (opt.kind == 'auto') { this.sign = signs(scheme); for (const [w, h, y, v] of [[1.02, .15, .955, 0], [.42, .14, .76, .5]]) { const p = new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, v + u.getY(i) * .5); const m = new THREE.Mesh(p, new S({ map: this.sign, roughness: .5, emissive: 0xffffff, emissiveMap: this.sign, emissiveIntensity: .12 })); m.rotation.y = -Math.PI / 2; m.position.set(-1.342 + geo.dx, y, 0); this.tilt.add(m); } }
     for (let k = 0; k < 4; k++) {
       if (geo.tri && k == 1 || geo.bike && k % 2) continue; // three-wheelers have a single front wheel in the middle, bikes one at each end
-      const front = k < 2, left = k % 2 == 0, st = new THREE.Group(), fl = new THREE.Group(), sp = new THREE.Group(), hi = new THREE.Group(), lo = new THREE.Group(); st.position.set(front ? geo.ax : -geo.ax, front ? geo.rf : geo.rr, geo.bike || geo.tri && front ? 0 : left ? -geo.trk : geo.trk); fl.rotation.y = left ? 0 : Math.PI; mk(prep[front ? 'wheelF' : 'wheelR'], hi); mk(prep[front ? 'wheelF_lod' : 'wheelR_lod'], lo); sp.add(hi, lo); fl.add(sp); const cal = new THREE.Group(); if (prep.caliper) mk(prep.caliper, cal); fl.add(cal); st.add(fl); this.leanG.add(st); this.wheels.push({ st, sp, hi, lo, cal, front, s: left ? -1 : 1, y: st.position.y });
+      const front = k < 2, left = k % 2 == 0, st = new THREE.Group(), fl = new THREE.Group(), sp = new THREE.Group(), hi = new THREE.Group(), lo = new THREE.Group(); st.position.set(front ? geo.ax : -geo.ax, front ? geo.rf : geo.rr, geo.bike || geo.tri && front ? 0 : (left ? -1 : 1) * (front && geo.trf || geo.trk)); fl.rotation.y = left ? 0 : Math.PI; mk(prep[front ? 'wheelF' : 'wheelR'], hi); mk(prep[front ? 'wheelF_lod' : 'wheelR_lod'], lo); sp.add(hi, lo); fl.add(sp); const cal = new THREE.Group(); if (prep.caliper) mk(prep.caliper, cal); fl.add(cal); st.add(fl); this.leanG.add(st); this.wheels.push({ st, sp, hi, lo, cal, front, s: left ? -1 : 1, y: st.position.y });
     }
     if (geo.bike) { const part = (n, x, y) => { const p = new THREE.Group(), a = new THREE.Group(), b = new THREE.Group(); mk(prep[n], a); mk(prep[n + '_lod'], b); a.position.set(-x, -y, 0); b.position.set(-x, -y, 0); p.add(a, b); return [p, a, b]; }; this.fork = part('fork', geo.ax, geo.rf); this.wheels[0].st.add(this.fork[0]); this.rider = part('rider', -.2, .8); this.rider[0].position.set(-.2, .8, 0); this.tilt.add(this.rider[0]); }
     const b = new THREE.Mesh(new THREE.PlaneGeometry(geo.nose * 2.44, geo.half * 2.96).rotateX(-Math.PI / 2), C.blob); b.position.y = .025; b.renderOrder = 1; this.root.add(b); this.lod(true); this.p = 0; this.q = 0; this.pv = 0; this.qv = 0; this.hv = 0; this.hh = 0;

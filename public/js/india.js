@@ -5,7 +5,7 @@ import { SCHEMES } from './carmodel.js';
 import { CARS } from './physics.js';
 
 export const INDIA = {
-  cars: { falcata: 'Baaz GT', velora: 'Vayu V12', cuneo: 'Talwar SV', serafina: 'Apsara GTB', voltra: 'Bijli E9', brannock: 'Bhima V8', sable: 'Kaala RS', umbra: 'Chhaya LMH', stiletto: 'Teer FR', marchesa: 'Maharani 62', bronson: 'Pehelwan 440', kivi: 'Nimbu R4', rhinox: 'Gainda 4x4', auto: 'Toofan Auto', tempesta: 'Aandhi V4', kaze: 'Pawan RR', mistral: 'Hawa 3' },
+  cars: { falcata: 'Baaz GT', velora: 'Vayu V12', cuneo: 'Talwar SV', serafina: 'Apsara Spyder', voltra: 'Bijli E9', brannock: 'Bhima V8', sable: 'Kaala RS', umbra: 'Chhaya LMH', stiletto: 'Teer FR', marchesa: 'Maharani 62', bronson: 'Pehelwan 440', kivi: 'Nimbu R4', rhinox: 'Gainda 4x4', auto: 'Toofan Auto', tempesta: 'Aandhi V4', kaze: 'Pawan RR', mistral: 'Hawa 3', zanzara: 'Machhar 450', baron: 'Nawab 1800', goliath: 'Hathi 18T', rusty: 'Jugaad 32', skarab: 'Bichhu', pixie: 'Chutki 60', bolide: 'Raftaar 57' },
   sponsors: ['CHAI EXPRESS', 'Garam Tyres', 'DHABA 24x7', 'Rangoli Paints', 'Monsoon Air', 'TUK TUK CABS', 'Jalebi Junction', 'Nimbu & Co', 'Desi Tools', 'Bijli Battery', 'मसाला चाय', 'Peacock Silks', 'NAMASTE GP'],
   drivers: ['Sharma', 'Reddy', 'Iyer', 'Gill', 'Fernandes', 'Khan', 'Banerjee'],
   schemes: [{ a: '#e8650a', b: '#fff6e6', c: '#4a1020', n: 7 }, { a: '#1246a0', b: '#ffc21a', c: '#b3161b', n: 21 }, { a: '#f6efe0', b: '#d6246e', c: '#137a45', n: 44 }, { a: '#f0b000', b: '#b3161b', c: '#1b1b1f', n: 88 }, { a: '#17181c', b: '#f0b400', c: '#d6246e', n: 5 }, { a: '#0c6b3f', b: '#e9c46a', c: '#10241a', n: 33 }, { a: '#c41663', b: '#ffcf3a', c: '#122a66', n: 12 }, { a: '#7d1024', b: '#e9b949', c: '#fff6e6', n: 63 }],
