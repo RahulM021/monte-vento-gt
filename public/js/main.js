@@ -20,7 +20,7 @@ function gpuTier() { // first visit: guess a sensible quality from the graphics 
 const Q = touch ? {
   low: { pr: 1.3, min: 1, msaa: 2, bloom: 0, shadow: 1024, treeNear: 0, tufts: 0, crowdSkip: 4, size: 1024 }, medium: { pr: 1.8, min: 1.2, msaa: 4, bloom: 0, shadow: 2048, treeNear: 28, tufts: 1200, crowdSkip: 3, size: 1024 }, high: { pr: 2.4, min: 1.5, msaa: 4, bloom: 1, shadow: 2048, treeNear: 60, tufts: 4000, crowdSkip: 2, size: 2048 } } : {
   low: { pr: 1, min: .8, msaa: 2, bloom: 0, shadow: 1024, treeNear: 0, tufts: 0, crowdSkip: 3, size: 1024 }, medium: { pr: 1.25, min: .9, msaa: 4, bloom: 1, shadow: 2048, treeNear: 45, tufts: 2500, crowdSkip: 2, size: 1024 }, high: { pr: 2, min: 1, msaa: 4, bloom: 1, shadow: 4096, treeNear: 85, tufts: 7000, crowdSkip: 1, size: 2048 } };
-const cfg = Object.assign({ map: 'monte', car: 'falcata', scheme: 0, mode: 'race', laps: 3, skill: 'pro', assist: 2, line: true, full: true, theme: 'india', music: true, fun: true, engine: true, steer: 'buttons', tods: {}, rain: false, gfx: touch ? 'medium' : gpuTier() }, store.get('cfg', {}));
+const cfg = Object.assign({ map: 'monte', car: 'falcata', scheme: 0, mode: 'race', laps: 3, skill: 'pro', assist: 2, line: true, full: true, theme: 'classic', music: true, fun: true, engine: true, steer: 'buttons', tods: {}, rain: false, gfx: touch ? 'medium' : gpuTier() }, store.get('cfg', {}));
 if (touch && !store.get('sharp', 0)) { cfg.gfx = 'medium'; store.set('sharp', 1); store.set('cfg', cfg); } // earlier phone settings were too coarse
 for (const [k, v] of [['low', 500], ['medium', 1100], ['high', 2200]]) Q[k].snow = v;
 export const MAPS = {
@@ -35,7 +35,8 @@ if (!MAPS[cfg.map]) cfg.map = 'monte'; if (!cfg.steerSet) { if (cfg.steer == 'sl
 const todOf = id => TIMES.includes(cfg.tods[id]) ? cfg.tods[id] : NATIVE[id], placeKey = () => `${cfg.map}.${todOf(cfg.map)}.${cfg.rain ? 1 : 0}`; // each map remembers the time of day picked for it
 const q = Q[cfg.gfx] || Q.medium, DRIVERS = ['Okafor', 'Brandt', 'Iyer', 'Halvorsen', 'Costa', 'Whitlock', 'Tanaka'], SKILL = { rookie: .74, pro: .88, ace: .95 }, // corner speed of the rivals
   CHASE = { rookie: [.10, .05, .009], pro: [.07, .08, .007], ace: [.07, .12, .007] }; // how much they ease off when ahead, push when behind, and differ from one another
-if (cfg.theme != 'classic') cfg.theme = 'india';
+if (!cfg.themeSet) { cfg.theme = 'classic'; cfg.themeSet = 1; store.set('cfg', cfg); } // the game opens in the classic look; Indian is a choice in the Theme tab
+if (cfg.theme != 'india') cfg.theme = 'classic';
 const look = () => { setLook(cfg.theme == 'india', MAPS, DRIVERS); document.body.classList.toggle('india', cfg.theme == 'india'); }; look();
 const G = window.__game = { cfg, state: 'load', time: 0 };
 const IND = ['india.glb.gz', 'india_art.jpg', 'india_places.json.gz'], mapFiles = id => [...MAPS[id].files, skyFile(id, todOf(id)), ...(floraG || (id == 'monte' && cfg.theme != 'india') ? [] : ['flora.glb.gz']), ...(cfg.theme == 'india' && !ind ? IND : [])];

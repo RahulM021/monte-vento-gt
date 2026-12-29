@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { toFloat, SPONSORS, THEMES, now } from './world.js';
 import { SCHEMES } from './carmodel.js';
+import { CARS } from './physics.js';
 
 export const INDIA = {
+  cars: { falcata: 'Baaz GT', velora: 'Vayu V12', cuneo: 'Talwar SV', serafina: 'Apsara GTB', voltra: 'Bijli E9', brannock: 'Bhima V8', sable: 'Kaala RS', umbra: 'Chhaya LMH', stiletto: 'Teer FR', marchesa: 'Maharani 62', bronson: 'Pehelwan 440', kivi: 'Nimbu R4', rhinox: 'Gainda 4x4', auto: 'Toofan Auto', tempesta: 'Aandhi V4', kaze: 'Pawan RR', mistral: 'Hawa 3' },
   sponsors: ['CHAI EXPRESS', 'Garam Tyres', 'DHABA 24x7', 'Rangoli Paints', 'Monsoon Air', 'TUK TUK CABS', 'Jalebi Junction', 'Nimbu & Co', 'Desi Tools', 'Bijli Battery', 'मसाला चाय', 'Peacock Silks', 'NAMASTE GP'],
   drivers: ['Sharma', 'Reddy', 'Iyer', 'Gill', 'Fernandes', 'Khan', 'Banerjee'],
-  schemes: [{ a: '#e8650a', b: '#fff6e6', c: '#0f6b3c', n: 7 }, { a: '#1246a0', b: '#ffc21a', c: '#b3161b', n: 21 }, { a: '#f6efe0', b: '#d6246e', c: '#137a45', n: 44 }, { a: '#f0b000', b: '#b3161b', c: '#1b1b1f', n: 88 }, { a: '#17181c', b: '#f0b400', c: '#d6246e', n: 5 }, { a: '#0c6b3f', b: '#ff9a2e', c: '#fff6e6', n: 33 }, { a: '#c41663', b: '#ffcf3a', c: '#122a66', n: 12 }, { a: '#7d1024', b: '#e9b949', c: '#fff6e6', n: 63 }],
+  schemes: [{ a: '#e8650a', b: '#fff6e6', c: '#4a1020', n: 7 }, { a: '#1246a0', b: '#ffc21a', c: '#b3161b', n: 21 }, { a: '#f6efe0', b: '#d6246e', c: '#137a45', n: 44 }, { a: '#f0b000', b: '#b3161b', c: '#1b1b1f', n: 88 }, { a: '#17181c', b: '#f0b400', c: '#d6246e', n: 5 }, { a: '#0c6b3f', b: '#e9c46a', c: '#10241a', n: 33 }, { a: '#c41663', b: '#ffcf3a', c: '#122a66', n: 12 }, { a: '#7d1024', b: '#e9b949', c: '#fff6e6', n: 63 }],
   maps: {
     monte: { name: 'Nilgiri Ghat', text: 'Green hills and tea gardens. Fast straight, hairpin and chicane.' }, mesa: { name: 'Thar Desert', text: 'Desert forts and camels. Wide, fast sweepers.' },
     porto: { name: 'Mumbai Nights', text: 'City by the sea. Tight corners between walls.' }, fjell: { name: 'Ladakh Pass', text: 'Snowy mountain pass. Prayer flags, stupas and cold tyres.' },
@@ -19,7 +21,7 @@ export const INDIA = {
 const keep = { sponsors: [...SPONSORS], schemes: SCHEMES.map(s => ({ ...s })), look: {} }; for (const k in THEMES) keep.look[k] = { ...THEMES[k] };
 export { now };
 export function setLook(on, MAPS, DRIVERS) { // swap every name and colour in place
-  keep.maps ||= Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, { name: m.name, text: m.text }])); keep.drivers ||= [...DRIVERS]; now.india = on; const A = on ? INDIA : keep;
+  keep.maps ||= Object.fromEntries(Object.entries(MAPS).map(([k, m]) => [k, { name: m.name, text: m.text }])); keep.drivers ||= [...DRIVERS]; keep.cars ||= Object.fromEntries(Object.entries(CARS).map(([k, c]) => [k, c.name])); now.india = on; const A = on ? INDIA : keep; for (const k in CARS) CARS[k].name = A.cars[k] || CARS[k].name;
   SPONSORS.splice(0, 13, ...A.sponsors); DRIVERS.splice(0, 7, ...A.drivers); A.schemes.forEach((s, i) => Object.assign(SCHEMES[i], s)); for (const k in MAPS) { Object.assign(MAPS[k], A.maps[k]); Object.assign(THEMES[k], keep.look[k], on ? INDIA.look[k] : {}); }
 }
 
@@ -46,14 +48,13 @@ export function buildIndia({ scene, J, T, gltf, art, places, map, q, time, night
   // --- models: only the ones near the camera are drawn
   const parts = {}; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !(p.name in FAR)) p = p.parent; if (!p) return; const g = toFloat(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); (parts[p.name] ||= []).push([g, o.material.name]); });
   if (CITY) for (const [g] of parts.auto) { const c = g.attributes.color; if (c) for (let i = 0; i < c.count; i++) if (c.getY(i) > c.getX(i) * 2.2 && c.getY(i) > c.getZ(i) * 1.6) c.setXYZ(i, .013, .013, .015); } // Mumbai rickshaws are black and yellow
-  const sets = []; for (const k in parts) { const list = (P[k] || []).map((r, i) => ({ x: r[0], y: r[1], m: new THREE.Matrix4().compose(new THREE.Vector3(r[0], r[2], -r[1]), new THREE.Quaternion().setFromAxisAngle(up, r[3]), one) })); if (!list.length) continue;
+  const sets = []; for (const k in parts) { if (k == 'pole') continue; const list = (P[k] || []).map((r, i) => ({ x: r[0], y: r[1], m: new THREE.Matrix4().compose(new THREE.Vector3(r[0], r[2], -r[1]), new THREE.Quaternion().setFromAxisAngle(up, r[3]), one) })); if (!list.length) continue;
     sets.push({ k, list, on: '', im: parts[k].map(([g, m]) => { const im = new THREE.InstancedMesh(g, mats[m] || mats.solid, list.length); im.castShadow = k != 'pole'; im.receiveShadow = true; im.frustumCulled = false; im.matrixAutoUpdate = false; im.count = 0; scene.add(im); return im; }) }); }
-  // --- national flags on their poles
+  // --- cloth moving in the wind
   const wave = (amp, axis) => s => { s.uniforms.time = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <begin_vertex>', `#include <begin_vertex>\n { vec3 wp=(modelMatrix*vec4(position,1.)).xyz; float ph=time*5.+wp.x*.7+wp.z*.9;\n#ifdef USE_INSTANCING\n ph=time*5.5+instanceMatrix[3].x*1.7-position.x*2.6;\n#endif\n float w=${axis}; transformed.z+=sin(ph)*w*${amp}; transformed.x+=cos(ph*.8)*w*${amp}*.3; }`); };
-  if (P.pole) { const g = new THREE.PlaneGeometry(2.7, 1.8, 14, 4).translate(1.42, 7.75, 0), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, .5 + u.getX(i) * .375, 1 - u.getY(i) * .25); const m = glow(new S({ map: art, side: THREE.DoubleSide, roughness: .8 })), wv = wave('.13', '(position.x-.07)'); m.onBeforeCompile = wv; m.customProgramCacheKey = () => 'flag' + night; const im = new THREE.InstancedMesh(g, m, P.pole.length); P.pole.forEach((r, i) => { Qt.setFromAxisAngle(up, .5 + (i % 3) * .12); im.setMatrixAt(i, M.compose(V.set(r[0], r[2], -r[1]), Qt, one)); }); im.frustumCulled = false; im.castShadow = false; scene.add(im); }
   // --- strings over the road: marigolds and bunting, prayer flags in the snow, lights in the city
   const cloth = { p: [], c: [], ix: [] }, line = [], addTri = (a, b, c, col) => { const k = cloth.p.length / 3; cloth.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) cloth.c.push(...col, i == 2 ? 1 : 0); cloth.ix.push(k, k + 1, k + 2); }; const balls = [], lamps = [], posts = [];
-  const TRI = [[.9, .22, .02], [.86, .84, .78], [.03, .30, .06]], PRAY = [[.03, .12, .55], [.85, .85, .85], [.62, .02, .03], [.02, .32, .08], [.85, .55, .02]], a = {}, b = {};
+  const TRI = [[.85, .10, .28], [.92, .56, .03], [.03, .16, .52]], PRAY = [[.03, .12, .55], [.85, .85, .85], [.62, .02, .03], [.02, .32, .08], [.85, .55, .02]], a = {}, b = {};
   for (const [i0] of P.span || []) for (let j = 0; j < 4; j++) {
     const i = (i0 + j * 5) % T.n, wl = J.wl[i] + .5, wr = J.wr[i] + .5, H = 7.4, z = J.z[i], at = u => { const d = wl + (-wr - wl) * u; return [J.x[i] + T.nx[i] * d, z + H - 1.25 * 4 * u * (1 - u), -(J.y[i] + T.ny[i] * d)]; }, L = wl + wr;
     for (const u of [0, 1]) { const p = at(u); posts.push([p[0], z, p[2], H + .25]); } for (let k = 0; k < 24; k++) line.push(...at(k / 24), ...at((k + 1) / 24)); const kind = SNOW ? 'pray' : CITY ? (j % 2 ? 'mari' : 'lamp') : j % 2 ? 'tri' : 'mari';
