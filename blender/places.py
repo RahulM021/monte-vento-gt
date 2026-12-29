@@ -2,10 +2,12 @@
 import sys,os,json; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from carlib import *
 A=os.path.join(HERE,'..','..','monte-vento-gt','public','assets') if not os.path.exists(os.path.join(HERE,'..','public')) else os.path.join(HERE,'..','public','assets')
-FILES={'monte':('world','track'),'mesa':('world_mesa','mesa_track'),'porto':('world_porto','porto_track'),'fjell':('world_fjell','fjell_track')}
+FILES={'monte':('world','track'),'mesa':('world_mesa','mesa_track'),'porto':('world_porto','porto_track'),'fjell':('world_fjell','fjell_track'),'isla':('world_isla','isla_track'),'kaede':('world_kaede','kaede_track'),'ring':('world_ring','ring_track')}
+if len(sys.argv)>1: FILES={k:FILES[k] for k in sys.argv[1].split(',')}
+A='/home/claude/race/tracks'
 #            half length, half depth, height, max slope across footprint, gap from the wall
 KIND={'lorry':(4.4,1.5,3.9,.9,1.6),'auto':(1.5,.85,2,.45,1.4),'stall':(3.0,1.9,3.1,.6,1.6),'cow':(1.3,.6,1.9,.5,1.5),'camel':(1.7,.7,2.8,.6,1.8),'pole':(.4,.4,9.3,.5,1.0),'stupa':(3.4,3.4,7,1.3,2.0)}
-WANT={'monte':dict(gate=3,palace=1,lorry=9,stall=9,auto=13,cow=14,pole=16),'mesa':dict(gate=3,palace=2,lorry=8,stall=9,auto=10,camel=18,cow=5,pole=16),'porto':dict(gate=2,lorry=7,stall=8,auto=22,cow=4,pole=14),'fjell':dict(gate=2,stupa=9,lorry=9,stall=6,auto=3,cow=7,pole=14)}
+WANT={'monte':dict(gate=3,palace=1,lorry=9,stall=9,auto=13,cow=14,pole=16),'mesa':dict(gate=3,palace=2,lorry=8,stall=9,auto=10,camel=18,cow=5,pole=16),'porto':dict(gate=2,lorry=7,stall=8,auto=22,cow=4,pole=14),'fjell':dict(gate=2,stupa=9,lorry=9,stall=6,auto=3,cow=7,pole=14),'isla':dict(gate=2,lorry=7,stall=11,auto=14,cow=10,pole=16),'kaede':dict(gate=2,lorry=7,stall=9,auto=6,cow=12,pole=14),'ring':dict(gate=3,palace=1,lorry=10,stall=12,auto=12,pole=22)}
 OUT={}
 for m,(wf,tf) in FILES.items():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE,wf+'.blend')); J=json.load(open(os.path.join(A,tf+'.json'))); n=J['n']; X,Y,Z=(np.array(J[k]) for k in 'xyz'); wl,wr=np.array(J['wl']),np.array(J['wr']); T=np.c_[np.roll(X,-1)-np.roll(X,1),np.roll(Y,-1)-np.roll(Y,1)]; T/=np.linalg.norm(T,axis=1)[:,None]; N=np.c_[-T[:,1],T[:,0]]
@@ -98,4 +100,5 @@ for m,(wf,tf) in FILES.items():
     P['span']=[[v] for v in S]
     if 'palace' in P: P['cut']=[[r[0],r[1],r[3]] for r in P['palace']]
     OUT[m]=P; print(m,{k:len(v) for k,v in P.items()},'water',round(wz,1)); WZ=[]
+_o=os.path.join(A,'india_places.json'); OUT={**json.load(open(_o)),**OUT}
 json.dump(OUT,open(os.path.join(A,'india_places.json'),'w'),separators=(',',':'))

@@ -9,10 +9,12 @@ export const INDIA = {
   schemes: [{ a: '#e8650a', b: '#fff6e6', c: '#0f6b3c', n: 7 }, { a: '#1246a0', b: '#ffc21a', c: '#b3161b', n: 21 }, { a: '#f6efe0', b: '#d6246e', c: '#137a45', n: 44 }, { a: '#f0b000', b: '#b3161b', c: '#1b1b1f', n: 88 }, { a: '#17181c', b: '#f0b400', c: '#d6246e', n: 5 }, { a: '#0c6b3f', b: '#ff9a2e', c: '#fff6e6', n: 33 }, { a: '#c41663', b: '#ffcf3a', c: '#122a66', n: 12 }, { a: '#7d1024', b: '#e9b949', c: '#fff6e6', n: 63 }],
   maps: {
     monte: { name: 'Nilgiri Ghat', text: 'Green hills and tea gardens. Fast straight, hairpin and chicane.' }, mesa: { name: 'Thar Desert', text: 'Desert forts and camels. Wide, fast sweepers.' },
-    porto: { name: 'Mumbai Nights', text: 'City by the sea. Tight corners between walls.' }, fjell: { name: 'Ladakh Pass', text: 'Snowy mountain pass. Prayer flags, stupas and cold tyres.' } },
+    porto: { name: 'Mumbai Nights', text: 'City by the sea. Tight corners between walls.' }, fjell: { name: 'Ladakh Pass', text: 'Snowy mountain pass. Prayer flags, stupas and cold tyres.' },
+    isla: { name: 'Kerala Coast', text: 'Palms, beaches and boats. A climb over the hill.' }, kaede: { name: 'Kashmir Valley', text: 'Chinar trees in autumn colours. Flowing, up and down.' }, ring: { name: 'Dilli Raceway', text: 'Grand prix circuit. Flat, wide and very fast. Made for the bikes.' } },
   look: {
     monte: { kerb: [[.80, .78, .74], [.80, .20, .015]], fog: [.62, .64, .66, .00040], sun: [1, .84, .60, 6.9] }, mesa: { kerb: [[.80, .74, .62], [.72, .13, .02]], fog: [.86, .56, .30, .00066], sun: [1, .66, .34, 7.6] },
-    porto: { kerb: [[.75, .55, .02], [.02, .02, .022]] }, fjell: { kerb: [[.78, .79, .80], [.74, .20, .02]] } }
+    porto: { kerb: [[.75, .55, .02], [.02, .02, .022]] }, fjell: { kerb: [[.78, .79, .80], [.74, .20, .02]] },
+    isla: { kerb: [[.78, .76, .70], [.02, .36, .12]] }, kaede: { kerb: [[.78, .75, .68], [.70, .16, .01]] }, ring: { kerb: [[.80, .78, .74], [.78, .24, .01]] } }
 };
 const keep = { sponsors: [...SPONSORS], schemes: SCHEMES.map(s => ({ ...s })), look: {} }; for (const k in THEMES) keep.look[k] = { ...THEMES[k] };
 export { now };

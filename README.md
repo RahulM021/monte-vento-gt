@@ -7,6 +7,8 @@ A 3D car racing game for the browser. Cars and tracks are modelled in Blender an
 
 - `tools/stamp.py` must be run after changing files in `public/assets`, `fonts` or `icons`, so saved copies on phones update.
 
+- `tools/pack.py` turns a Blender `.glb` (or a track `.json`) into the small files in `public/assets`: meshopt compression, then gzip.
+
 ## Themes
 
 Indian and Classic, chosen in the Theme tab. Tracks and car physics are the same in both. Indian scenery is in

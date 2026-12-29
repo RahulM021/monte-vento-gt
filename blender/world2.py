@@ -1,18 +1,25 @@
 import sys,os; sys.path.insert(0,'/home/claude/race/blender')
 from carlib import *; from noise2 import *; import track as TR, json
 from scipy.spatial import cKDTree
-MAP=sys.argv[1]; TR.MAP=MAP; CITY=MAP=='porto'; MESA=MAP=='mesa'; SNOW=MAP=='fjell'; OUT=f'/home/claude/race/site/{MAP}'; os.makedirs(OUT,exist_ok=True)
+MAP=sys.argv[1]; TR.MAP=MAP; CITY=MAP=='porto'; MESA=MAP=='mesa'; SNOW=MAP=='fjell'; ISLA=MAP=='isla'; KAEDE=MAP=='kaede'; RING=MAP=='ring'; OUT=f'/home/claude/race/site/{MAP}'; os.makedirs(OUT,exist_ok=True)
 reset(); MATS.clear(); rng=np.random.default_rng(7)
 for n,c,mt,r in (('road',(.1,.1,.1),0,.9),('verge',(.1,.15,.05),0,1),('kerb',(.8,.1,.1),0,.6),('terrain',(.1,.15,.05),0,1),('armco',(.5,.52,.54),.85,.42),('vc',(1,1,1),0,.62),('vcm',(1,1,1),.8,.4),('glassb',(.03,.05,.07),.4,.06),('banner',(1,1,1),0,.55),('fence',(1,1,1),0,.6),('water',(.02,.05,.06),0,.05),('lamp',(1,1,1),0,.4),('paddock',(.1,.1,.1),0,.9),('bld',(.2,.21,.2),0,.5),('neon',(1,1,.9),0,.5),('rock',(.4,.2,.1),0,.95)): mat(n,c,mt,r)
-T=TR.build(); n=T['n']; c=T['c'];N=T['N'];Tn=T['T'];hw=T['hw'];wl=T['wl'];wr=T['wr']; S=np.arange(n)*T['ds']
+import pickle; _pk=f'/home/claude/race/tracks/{MAP}.pkl'
+if os.path.exists(_pk): T=pickle.load(open(_pk,'rb'))
+else: T=TR.build(); pickle.dump(T,open(_pk,'wb'))
+n=T['n']; c=T['c'];N=T['N'];Tn=T['T'];hw=T['hw'];wl=T['wl'];wr=T['wr']; S=np.arange(n)*T['ds']
 tree=cKDTree(c[:,:2])
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 PADL=[]
-LAKE={'mesa':(215,40,62),'fjell':(-190,30,92),'porto':None}[MAP]
+LAKE={'mesa':(215,40,62),'fjell':(-190,30,92),'porto':None,'isla':None,'kaede':(190,15,60),'ring':(330,-25,46)}[MAP]
 PADS=[(-60,-185,150,0),(480,-262,45,.5),(452,478,45,20)]
 def hills(x,y):
     r=np.hypot(x+25,y-110)
     if CITY: return np.where(y<-284,-9.0,.15+0*x)
+    if ISLA: # hills in the middle, beaches all round
+        e=((np.abs(x)/660)**4+(np.abs(y-85)/np.where(y>85,440.,372.))**4)**.25+.16*(fbm(x/210+4,y/210+9,3,27)-.5); return (fbm(x/230+7,y/230+2,4,17)*66-8)*(1-ss(.50,.90,e))+3.*(1-ss(.84,.94,e))-13*ss(.90,1.10,e)
+    if RING: return fbm(x/380+4,y/380+8,3,51)*11-3+26*ss(650,1000,r)*fbm(x/300+1,y/300+6,3,12)
+    if KAEDE: h=fbm(x/280+21,y/280+6,4,71)*82-32+fbm(x/64,y/64,3,15)*8; return h+ss(420,980,r)*(40+90*fbm(x/400+5,y/400+1,3,18))
     if MESA:
         n=fbm(x/310+2.3,y/310+5.1,4,61)+.10*ss(560,900,r); m=fbm(x/34,y/34,3,13); q=n+.018*(m-.5); return fbm(x/120,y/120,4,9)*13-6+ss(.560,.585,q)*30+ss(.60,.622,q)*26+ss(.645,.672,q)*34+ss(.56,.7,n)*8*m
     h=fbm(x/300+14,y/300+3,4,91)*74-30+fbm(x/70,y/70,3,5)*9; return h+ss(400,980,r)*(55+110*fbm(x/420+1,y/420+2,3,8))
@@ -23,7 +30,7 @@ def terr(x,y,k=24):
     d,i=tree.query(p,k=k); w=1/(d+.5)**5; near=(c[i,2]*w).sum(1)/w.sum(1)
     d0,i0=d[:,0],i[:,0]; lat=((p-c[i0,:2])*N[i0]).sum(1); edge=np.where(lat>0,wl[i0],wr[i0])
     base=near-.35-.02*np.clip(d0-edge,0,40)*(0 if CITY else 1)
-    h=hills(p[:,0],p[:,1]); far=ss(2,{'mesa':52,'porto':40,'fjell':85}[MAP],d0-edge-(6 if MESA else 9)); z=base+(np.maximum(h,near-(40 if CITY else 22))-base)*far
+    h=hills(p[:,0],p[:,1]); far=ss(2,{'mesa':52,'porto':40,'fjell':85,'isla':62,'kaede':74,'ring':95}[MAP],d0-edge-(6 if MESA else 9)); z=base+(np.maximum(h,near-(40 if CITY else 34 if ISLA else 22))-base)*far
     if LAKE is not None: dl=np.hypot(p[:,0]-LAKE[0],p[:,1]-LAKE[1])+18*(fbm(p[:,0]/60,p[:,1]/60,3,44)-.5)*2; zl=float(terr_lake()); z=np.where(dl<LAKE[2]+60, z*ss(LAKE[2]-22,LAKE[2]+60,dl)+(zl-2.4)*(1-ss(LAKE[2]-22,LAKE[2]+60,dl)),z)
     for a_,b_,h_ in PADL: g_=1-ss(33,62,np.hypot(p[:,0]-a_,p[:,1]-b_)); g_=np.where(d0<edge+1,0,g_); z=z*(1-g_)+h_*g_
     z0=z.copy()
@@ -57,7 +64,7 @@ for i in range(n):
 mins.sort(key=lambda q:-q[1]); print('corners',[(i,round(d,1)) for i,d,_ in mins])
 STIDX=[]
 for i,d,_ in mins:
-    if len(STIDX)>=3: break
+    if len(STIDX)>=(6 if RING else 3): break
     sd=-1 if T['K'][i]>0 else 1; w=(wl if sd>0 else wr)[i]; p=P3([i],[(w+18)*sd])[0]; far_=np.abs((np.arange(n)-i+n//2)%n-n//2)>45
     if np.hypot(c[far_,0]-p[0],c[far_,1]-p[1]).min()<58 or (-360<p[0]<300 and p[1]<-130) or (LAKE and math.hypot(p[0]-LAKE[0],p[1]-LAKE[1])<LAKE[2]+45): continue
     STIDX.append((i,sd)); PADL.append((p[0],p[1],c[i,2]-.5))
@@ -195,7 +202,7 @@ for side,w in ((1,wl),(-1,wr)):
         quad(a,b,h0,h1,kb%12); kb+=1 if (i//6)%3==2 else 0
 flush()
 # ---- buildings
-PAL={'mesa':((.74,.60,.44),(.70,.17,.04),(.05,.22,.24)),'porto':((.36,.38,.42),(.02,.32,.42),(.45,.03,.25)),'fjell':((.80,.83,.86),(.03,.16,.42),(.62,.05,.04))}[MAP]
+PAL={'mesa':((.74,.60,.44),(.70,.17,.04),(.05,.22,.24)),'porto':((.36,.38,.42),(.02,.32,.42),(.45,.03,.25)),'fjell':((.80,.83,.86),(.03,.16,.42),(.62,.05,.04)),'isla':((.86,.84,.78),(.01,.36,.44),(.88,.30,.18)),'kaede':((.80,.74,.64),(.48,.05,.03),(.10,.10,.11)),'ring':((.82,.84,.87),(.02,.10,.50),(.85,.40,.02))}[MAP]
 W_=PAL[0];DK=(.035,.036,.04);GY=(.38,.39,.40);RD=PAL[1];BL=PAL[2]
 y0=-225
 def bx(x0,x1,ya,yb,z0,z1,col,m='vc'): vbox((x0,ya,z0),(x1,yb,z1),col,m)
@@ -274,7 +281,7 @@ def stand(o,rot,L,rows=15,roof=True,name='st',seat=(RD,W_),z0=0.):
 stand((-105,y0-17,-.1),math.pi,150,16,True,'stA'); stand((62,y0-17,0),math.pi,120,14,True,'stB',(BL,W_)); 
 def onside(i,side,off,L,rows,nm,roof,seat):
     w=(wl if side>0 else wr)[i%n]; p=P3([i%n],[(w+off)*side])[0]; h=T['h'][i%n]; rot=h if side>0 else h+math.pi; stand((p[0],p[1],p[2]-.2),rot,L,rows,roof,nm,seat)
-for m__,(i,sd) in enumerate(STIDX): onside(i,sd,9,[58,50,46][m__],[14,12,11][m__],'stC'+str(i),not SNOW and m__==0,[(RD,W_),(BL,W_),(RD,BL)][m__])
+for m__,(i,sd) in enumerate(STIDX): onside(i,sd,9,[58,50,46,64,44,56][m__],[14,12,11,15,10,13][m__],'stC'+str(i),not SNOW and (m__==0 or RING),[(RD,W_),(BL,W_),(RD,BL)][m__%3])
 print('stands',STIDX)
 if False: i1=0; onside(i1,-1,8,64,14,'stC',True,(RD,W_))
 # gantry
@@ -301,13 +308,30 @@ def arch(i,R=19.,r=6.):
             rr=r*(1+.55*abs(np.cos(u))**2); d=np.array([np.cos(u),np.sin(u)]); q=(R+rr*.72*np.cos(w))*d; p_=c[i]+nn*q[0]*1.12+np.array([0,0,q[1]*.82-.5])+t*rr*.9*np.sin(w); V.append(p_)
     V=np.array(V); m_=fbm(V[:,0]/5+V[:,2]/7,V[:,1]/5+V[:,2]/4,4,77)-.5; ctr=np.repeat(V.reshape(nu_,nv_,3).mean(1),nv_,0); V=ctr+(V-ctr)*(1+m_*.55)[:,None]
     ix=np.arange(nu_*nv_).reshape(nu_,nv_); F=np.stack([ix[:-1],np.roll(ix[:-1],-1,1),np.roll(ix[1:],-1,1),ix[1:]],-1).reshape(-1,4); o=obj_from(V,F,f'arch{i}',['rock'],smooth=True); fix_normals(o); setcol(o,np.full((len(V),3),1.))
-if MESA:
+def timber(i): # painted timber gate over the road
+    h=T['h'][i]; p=(c[i,0],c[i,1],c[i,2]); w=max(wl[i],wr[i])+2.4; B=lambda lo,hi,col,m='vc': vbox(lo,hi,col,m,h+math.pi/2,p); R_=(.55,.045,.02); K_=(.03,.03,.032)
+    for s in (-1,1):
+        for q in range(8): a0=math.pi*q/8; B((s*w-.55*math.cos(a0)-.05,-.55*math.sin(a0)-.05,-3),(s*w+.55*math.cos(a0)+.05,.55*math.sin(a0)+.05,9.2),R_)
+        B((s*w-.75,-.75,-3),(s*w+.75,.75,.9),K_); B((s*w-.7,-.7,8.9),(s*w+.7,.7,9.3),K_)
+    B((-w-1.6,-.32,6.9),(w+1.6,.32,7.7),R_); B((-.6,-.4,7.7),(.6,.4,9.3),R_); m_=14; ca,sa=math.cos(h+math.pi/2),math.sin(h+math.pi/2)
+    for z,th,ov,col in ((9.3,.7,2.6,R_),(10.0,.55,3.3,K_)): # curved top beams
+        V=[]; F=[]
+        for k in range(m_+1):
+            x=(-1+2*k/m_)*(w+ov); u=(abs(x)/(w+ov))**3*1.1
+            for y,q in ((-.6,0),(.6,0),(.6,th),(-.6,th)): V.append((p[0]+x*ca-y*sa,p[1]+x*sa+y*ca,p[2]+z+q+u))
+        for k in range(m_): a=k*4; F+=[(a+j,a+(j+1)%4,a+4+(j+1)%4,a+4+j) for j in range(4)]
+        F+=[(0,3,2,1),(m_*4,m_*4+1,m_*4+2,m_*4+3)]; acc(V,[f[::-1] for f in F],col)
+if KAEDE:
+    GROUP='torii'
+    for i in SP[:3]: timber(i)
+    flush(); GROUP='gantry'
+elif MESA:
     for i in SP[:3]: arch(i,20+rng.uniform(0,3))
 else:
     for q_,i in enumerate(SP[:2]): gant(i,cellk=[4,8][q_])
 flush()
 # footbridge
-if not MESA:
+if not MESA and not KAEDE:
     GROUP='bridge'; i=SP[-1] if len(SP)>2 else SP[0]+60; h=T['h'][i]; p=c[i]
     B=lambda lo,hi,col,m='vc': vbox(lo,hi,col,m,h+math.pi/2,(p[0],p[1],p[2]))
     B((-24,-1.8,6.6),(24,1.8,7.1),GY); 
@@ -379,21 +403,68 @@ if CITY:
     bx(420,760,-345,-300,-6,-2.6,(.28,.28,.29)); 
     for k in range(60): x=430+(k%15)*13; z=-2.6+2.6*(k//15); bx(x,x+12.2,-318.,-315.5,z,z+2.6,tc[(k*7)%6])
     flush()
-if SNOW:
-    GROUP='cabins'; cab=0; WD=(.20,.10,.045)
+if SNOW or KAEDE or ISLA:
+    GROUP='cabins'; cab=0; WD={'fjell':(.20,.10,.045),'kaede':(.26,.15,.07),'isla':(.72,.66,.54)}[MAP]; RF={'fjell':(.86,.89,.94),'kaede':(.085,.08,.085),'isla':(.42,.29,.13)}[MAP]
     for _ in range(4000):
         if cab>=16: break
         i=int(rng.integers(0,n)); sd=rng.choice([-1,1]); w=(wl if sd>0 else wr)[i]; p=P3([i],[(w+rng.uniform(17,42))*sd])[0]
-        if busy(p[0],p[1],13) or math.hypot(p[0]-LAKE[0],p[1]-LAKE[1])<LAKE[2]+24 or any(math.hypot(p[0]-a,p[1]-b)<40 for a,b,_ in STX): continue
+        if busy(p[0],p[1],13) or (LAKE and math.hypot(p[0]-LAKE[0],p[1]-LAKE[1])<LAKE[2]+24) or any(math.hypot(p[0]-a,p[1]-b)<40 for a,b,_ in STX): continue
         z=float(terr(np.array([p[0]]),np.array([p[1]]))[0][0])-.6; h=T['h'][i]+rng.uniform(-.4,.4); o_=(p[0],p[1],z); L_=rng.uniform(4.5,7); w_=rng.uniform(3.2,4.4); vbox((-L_,-w_,-2),(L_,w_,3.6),WD,'vc',h,o_); STX.append((p[0],p[1],10))
         for k in range(8): vbox((-L_-.1,-w_-.1,k*.45),(L_+.1,w_+.1,k*.45+.05),(.10,.05,.02),'vc',h,o_)
         ca,sa=math.cos(h),math.sin(h); f_=lambda V:[(o_[0]+a*ca-b*sa,o_[1]+a*sa+b*ca,o_[2]+q) for a,b,q in V]; e_=L_+.9; g_=w_+1.
-        for (lift,col,m_) in ((0,(.16,.08,.04),'vc'),(.42,(.86,.89,.94),'vc')): V=[(-e_,-g_,3.0+lift),(e_,-g_,3.0+lift),(e_,0,6.6+lift),(-e_,0,6.6+lift),(-e_,g_,3.0+lift),(e_,g_,3.0+lift)]; V+= [(a,b,q-.38) for a,b,q in V]; acc(f_(V),[(0,1,2,3),(3,2,5,4),(6,9,8,7),(9,10,11,8),(0,6,7,1),(4,5,11,10),(0,3,9,6),(3,4,10,9),(1,7,8,2),(2,8,11,5)],col,m_)
+        for (lift,col,m_) in ((0,(.16,.08,.04),'vc'),(.42,RF,'vc')): V=[(-e_,-g_,3.0+lift),(e_,-g_,3.0+lift),(e_,0,6.6+lift),(-e_,0,6.6+lift),(-e_,g_,3.0+lift),(e_,g_,3.0+lift)]; V+= [(a,b,q-.38) for a,b,q in V]; acc(f_(V),[(0,1,2,3),(3,2,5,4),(6,9,8,7),(9,10,11,8),(0,6,7,1),(4,5,11,10),(0,3,9,6),(3,4,10,9),(1,7,8,2),(2,8,11,5)],col,m_)
         acc(f_([(-L_,-w_,3.5),(-L_,w_,3.5),(-L_,0,6.3)]),[(0,2,1),(0,1,2)],WD); acc(f_([(L_,-w_,3.5),(L_,w_,3.5),(L_,0,6.3)]),[(0,1,2),(0,2,1)],WD)
         for x_ in (-L_*.55,0,L_*.55):
             for y_ in (-w_-.03,w_+.03): vbox((x_-.55,y_-.05,1.2),(x_+.55,y_+.05,2.4),(1,.62,.25),'neon',h,o_)
-        vbox((L_*.4,-.5,4.5),(L_*.4+.9,.4,7.9),(.30,.29,.28),'vc',h,o_); vbox((L_*.4-.06,-.56,7.9),(L_*.4+.96,.46,8.2),(.86,.89,.94),'vc',h,o_); cab+=1
+        vbox((L_*.4,-.5,4.5),(L_*.4+.9,.4,7.9),(.30,.29,.28),'vc',h,o_); vbox((L_*.4-.06,-.56,7.9),(L_*.4+.96,.46,8.2),RF,'vc',h,o_); cab+=1
     print('cabins',cab); flush()
+def tower(x,y,z,tiers,W0,wall,roof,hh=5.2,lamp=True): # tapering tiers with upturned roofs
+    for t in range(tiers):
+        w=W0*(1-.13*t); zb_=z+t*hh; vbox((-w,-w,-3 if t==0 else 0),(w,w,hh-1),wall,'vc',0,(x,y,zb_))
+        for a in np.linspace(-w,w,6): [vbox((a-.12,s*w-.08,0),(a+.12,s*w+.08,hh-1),(.42,.04,.02),'vc',0,(x,y,zb_)) for s in (-1,1)]; [vbox((s*w-.08,a-.12,0),(s*w+.08,a+.12,hh-1),(.42,.04,.02),'vc',0,(x,y,zb_)) for s in (-1,1)]
+        if lamp: [vbox((-w*.55 if q else s*w-.1,s*w-.1 if q else -w*.55,1.2),(w*.55 if q else s*w+.1,s*w+.1 if q else w*.55,2.9),(1,.7,.35),'neon',0,(x,y,zb_)) for s in (-1,1) for q in (0,1)]
+        e=w+2.6; V=[]; m_=6
+        for k in range(4):
+            for j in range(m_):
+                u=-1+2*j/m_; q=(e,e*u) if k==0 else (-e*u,e) if k==1 else (-e,-e*u) if k==2 else (e*u,-e); V.append((x+q[0],y+q[1],zb_+hh-1.3+.9*abs(u)**3))
+        n_=len(V); V2=[(x+(a-x)*.42,y+(b-y)*.42,zb_+hh+.5) for a,b,_ in V]; F=[(i,(i+1)%n_,n_+(i+1)%n_,n_+i) for i in range(n_)]; acc(V+V2,F,roof); acc([(a,b,q-.3) for a,b,q in V]+[(x+(a-x)*.42,y+(b-y)*.42,zb_+hh+.1) for a,b,_ in V],[f[::-1] for f in F],(.20,.09,.05)); acc(V2,[tuple(range(n_))],roof)
+    vbox((-.12,-.12,0),(.12,.12,6),(.55,.42,.12),'vc',0,(x,y,z+tiers*hh)); 
+    for q in range(5): vbox((-.42+.05*q,-.42+.05*q,1.2+q*.8),(.42-.05*q,.42-.05*q,1.4+q*.8),(.55,.42,.12),'vc',0,(x,y,z+tiers*hh))
+if KAEDE:
+    GROUP='pagoda'; 
+    for px_,py_,tn_ in ((70,20,5),(-150,120,3)): z=float(terr(np.array([px_]),np.array([py_]))[0][0])-.4; print('pagoda clear',busy(px_,py_,14)); tower(px_,py_,z,tn_,6.5 if tn_>3 else 4.6,(.80,.76,.68),(.07,.085,.085)); STX.append((px_,py_,17))
+    flush()
+if ISLA:
+    GROUP='coast'; best=None # lighthouse on the shore, boats at anchor
+    for a in np.linspace(-.5,.9,60):
+        for r_ in range(560,820,8):
+            x,y=r_*math.cos(a),r_*math.sin(a); z=float(terr(np.array([x]),np.array([y]))[0][0])
+            if z<-1.6:
+                if not busy(x,y,20) and (best is None or abs(a+.05)<abs(best[3]+.05)): best=(x,y,z,a)
+                break
+    x,y,z,_a=best; print('lighthouse',best); STX.append((x,y,14)); vbox((-5,-5,-5),(5,5,2.4),(.50,.48,.45),'vc',0,(x,y,z))
+    for q in range(10):
+        ra=3.2-.13*q; V=[(x+rr*math.cos(t),y+rr*math.sin(t),z+2.4+zz) for zz,rr in ((q*3,ra),(q*3+3,ra-.13)) for t in np.linspace(0,2*math.pi,18,endpoint=False)]; acc(V,[(i,(i+1)%18,18+(i+1)%18,18+i) for i in range(18)],(.82,.82,.80) if q%2 else (.62,.05,.03))
+    vbox((-2.6,-2.6,32.4),(2.6,2.6,32.9),(.1,.1,.1),'vc',0,(x,y,z)); vbox((-1.3,-1.3,32.9),(1.3,1.3,35.4),(1,1,1),'lamp',0,(x,y,z)); acc([(x-1.8,y-1.8,z+35.4),(x+1.8,y-1.8,z+35.4),(x+1.8,y+1.8,z+35.4),(x-1.8,y+1.8,z+35.4),(x,y,z+37.4)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(3,2,1,0)],(.62,.05,.03))
+    nb=0
+    for k in range(400):
+        if nb>=26: break
+        a=rng.uniform(0,2*math.pi); r_=rng.uniform(600,980); x,y=r_*math.cos(a),r_*math.sin(a)+60
+        if float(terr(np.array([x]),np.array([y]))[0][0])>-7: continue
+        L_=rng.uniform(8,15); w_=L_*.16; r2=rng.uniform(0,6.28); o_=(x,y,-3.3); ca,sa=math.cos(r2),math.sin(r2); V=[(-L_/2,-w_,0),(L_*.2,-w_,0),(L_/2,0,.4),(L_*.2,w_,0),(-L_/2,w_,0)]; V=V+[(a_*1.05,b*1.25,1.4+(.5 if a_>L_*.3 else 0)) for a_,b,h in V]; hull=[(.82,.84,.86),(.02,.22,.45),(.60,.06,.04),(.78,.50,.10)][nb%4]; W2=lambda V:[(o_[0]+a_*ca-b*sa,o_[1]+a_*sa+b*ca,o_[2]+h) for a_,b,h in V]; acc(W2(V),[(0,1,6,5),(1,2,7,6),(2,3,8,7),(3,4,9,8),(4,0,5,9),(9,8,7,6,5)[::-1]],hull); vbox((-L_*.3,-w_*.7,1.4),(L_*.08,w_*.7,2.5),(.75,.70,.62),'vc',r2,o_); vbox((-.06,-.06,1.4),(.06,.06,L_*1.1),(.5,.4,.3),'vc',r2,o_)
+        if nb%2==0: sl=[(-.05,0,2.4),(-L_*.42,0,2.6),(-.05,0,L_*1.05)]; sc=(.86,.84,.78) if nb%4 else (.80,.36,.14); acc(W2(sl),[(0,1,2),(2,1,0)],sc); acc(W2([(.1,0,2.2),(L_*.45,0,1.9),(.1,0,L_*.95)]),[(0,1,2),(2,1,0)],sc)
+        nb+=1
+    flush()
+if RING:
+    GROUP='masts' # floodlight masts outside the corners and a big screen on the infield
+    for i in range(25,n,58):
+        sd=1 if (i//58)%2 else -1; w=(wl if sd>0 else wr)[i]; p=P3([i],[(w+9)*sd])[0]
+        if busy(p[0],p[1],5) or T['pit'][i]>.05: continue
+        h=T['h'][i]+(0 if sd<0 else math.pi); z=float(terr(np.array([p[0]]),np.array([p[1]]))[0][0]); o_=(p[0],p[1],z); vbox((-.35,-.35,-2),(.35,.35,24),(.50,.52,.55),'vc',h,o_); vbox((-3.2,-.25,23),(3.2,.25,26.6),(.20,.21,.23),'vc',h,o_)
+        for a in range(5):
+            for b in range(3): vbox((-2.9+a*1.2,.22,23.3+b*1.1),(-1.9+a*1.2,.42,24.1+b*1.1),(1,1,1),'lamp',h,o_)
+        STX.append((p[0],p[1],3))
+    x,y=60,-60; z=float(terr(np.array([x]),np.array([y]))[0][0]); vbox((-14,-.8,-2),(-13,.8,18),DK,'vc',0,(x,y,z)); vbox((13,-.8,-2),(14,.8,18),DK,'vc',0,(x,y,z)); vbox((-15,-.7,7),(15,.7,19),DK,'vc',0,(x,y,z)); quad((x-14.4,y-.75,z),(x+14.4,y-.75,z),14.4,18.2,12,back=False); quad((x-14.4,y-.75,z),(x+14.4,y-.75,z),10.6,14.0,3,back=False); quad((x-14.4,y-.75,z),(x+14.4,y-.75,z),7.4,10.3,6,back=False); STX.append((x,y,20)); flush()
 # ---- terrain
 xs=np.arange(-1035,990,8.0); ys=np.arange(-880,1100,8.0); XX,YY=np.meshgrid(xs,ys); ZZ,D0,EE,LL=terr(XX,YY); low=(D0<EE+8.5); ZZ=np.where(low,ZZ-1.6,ZZ)
 pdm=(XX>-296)&(XX<231)&(YY>-226)&(YY<-155); ZZ=np.where(pdm,ZZ-1.0,ZZ)
@@ -406,7 +477,7 @@ for a in range(nx):
         nrm=np.stack([-gx[sl],-gy[sl],np.ones_like(gx[sl])],-1).reshape(-1,3); nrm/=np.linalg.norm(nrm,axis=1)[:,None]; o.data.normals_split_custom_set_from_vertices(nrm.tolist())
 # lake
 if LAKE: zl=terr_lake(); a=np.linspace(0,2*math.pi,64,endpoint=False); obj_from([(LAKE[0]+(LAKE[2]+42)*math.cos(t),LAKE[1]+(LAKE[2]+42)*math.sin(t),zl) for t in a],[tuple(range(64))],'lake',['water'])
-else: obj_from([(-3000,-3200,-3.2),(3000,-3200,-3.2),(3000,-280,-3.2),(-3000,-280,-3.2)],[(0,1,2,3)],'lake',['water'])
+else: obj_from([(-3000,-3200,-3.2),(3000,-3200,-3.2),(3000,3200 if ISLA else -280,-3.2),(-3000,3200 if ISLA else -280,-3.2)],[(0,1,2,3)],'lake',['water'])
 # ---- trees
 def blocked(x,y):
     if -315<x<245 and -300<y<-140: return True
@@ -437,6 +508,22 @@ if MESA:
         if u<.050*f_ and near_ok(x,y,9): addt(x,y,z-.1,0,.7,1.35,m_)
         elif u<.34*f_ and near_ok(x,y,3.4): addt(x,y,z-.05,1,.55,1.4,m_)
         elif u<.375*f_ and m_>11 and near_ok(x,y,6): rocks.append([round(float(x),1),round(float(y),1),round(float(z)-.3,1),round(float(rng.uniform(.5,2.6)),2),round(float(rng.uniform(0,6.28)),2)])
+elif ISLA or KAEDE or RING:
+    for (x,y),z,d,e,dd_ in zip(cand,tz,td,te,dn):
+        m_=d-e
+        if m_<(9 if ISLA else 10) or blocked(x,y) or (LAKE and math.hypot(x-LAKE[0],y-LAKE[1])<LAKE[2]+13): continue
+        if ISLA:
+            if z<-2.3 or z>60: continue
+            shore=z<1.5; u=rng.random()
+            if u<(.24 if shore else .15)*(1 if m_<240 else .3) and near_ok(x,y,6.5): addt(x,y,z-.15,0,.8,1.35,m_)
+            elif not shore and u<(.42 if dd_>.50 else .17) and near_ok(x,y,6.8 if m_<150 else 10): addt(x,y,z-.25,1,.55,1.1,m_)
+            elif u>.80 and m_<120 and near_ok(x,y,3.2): addt(x,y,z-.05,2,.6,1.3,m_)
+        elif KAEDE:
+            if rng.random()>(.95 if dd_>.44 else .20)*(1 if m_<260 else .5) or not near_ok(x,y,6.4 if m_<150 else 9.5): continue
+            addt(x,y,z-.25,1 if rng.random()<.16 else 0,.6,1.2,m_)
+        else:
+            if rng.random()>(.85 if dd_>.53 else .05)*(1 if m_<260 else .5) or not near_ok(x,y,7 if m_<150 else 10): continue
+            addt(x,y,z-.25,1 if rng.random()<.2 else 0,.6,1.15,m_)
 elif CITY:
     for i in range(0,n,9):
         for sd in (1,-1):
@@ -457,7 +544,7 @@ turb=[]
 for k in range(0):
     x,y=-760+k*60+rng.uniform(-20,20),900+rng.uniform(-60,60) ; z=float(terr(np.array([x]),np.array([y]))[0][0]); turb.append([round(x,1),round(y,1),round(z,1)])
 R=lambda a,k=3:[round(float(v),k) for v in a]
-J=dict(n=n,ds=T['ds'],L=T['L'],hw=hw,sf=SF,x=R(c[:,0]),y=R(c[:,1]),z=R(c[:,2]),bank=R(T['bank'],4),wl=R(wl,2),wr=R(wr,2),line=R(line,2),kl=R(T['kl'],5),gl=R(gr_l,2),gr=R(gr_r,2),pit=R(T['pit'],2),map=MAP,flora={'mesa':['cactus','shrub','palm'],'porto':['palm','broad'],'fjell':['spruce']}[MAP],rocks=rocks,water=(None if not LAKE else [LAKE[0],LAKE[1],round(float(terr_lake()),2)]),stands=[[round(float(a),1),round(float(b),1)] for a,b in [(-105,-242),(62,-242)]+[tuple(P3([i],[((wl if sd>0 else wr)[i]+14)*sd])[0][:2]) for i,sd in STIDX]],kerbL=''.join('1' if v else '0' for v in KERB[1]),kerbR=''.join('1' if v else '0' for v in KERB[-1]),trees=pts,tyres=tyres,crowd=crowd,turb=turb,lights=R(c[SF]),sun=(lambda a,e:[math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e)])(*map(math.radians,{'mesa': (168, 13), 'porto': (120, 58), 'fjell': (200, 11)}[MAP])))
+J=dict(n=n,ds=T['ds'],L=T['L'],hw=hw,sf=SF,x=R(c[:,0]),y=R(c[:,1]),z=R(c[:,2]),bank=R(T['bank'],4),wl=R(wl,2),wr=R(wr,2),line=R(line,2),kl=R(T['kl'],5),gl=R(gr_l,2),gr=R(gr_r,2),pit=R(T['pit'],2),map=MAP,flora={'mesa':['cactus','shrub','palm'],'porto':['palm','broad'],'fjell':['spruce'],'isla':['palm','broad','shrub'],'kaede':['broad','spruce'],'ring':['broad','spruce']}[MAP],rocks=rocks,water=(None if not LAKE else [LAKE[0],LAKE[1],round(float(terr_lake()),2)]),stands=[[round(float(a),1),round(float(b),1)] for a,b in [(-105,-242),(62,-242)]+[tuple(P3([i],[((wl if sd>0 else wr)[i]+14)*sd])[0][:2]) for i,sd in STIDX]],kerbL=''.join('1' if v else '0' for v in KERB[1]),kerbR=''.join('1' if v else '0' for v in KERB[-1]),trees=pts,tyres=tyres,crowd=crowd,turb=turb,lights=R(c[SF]),sun=(lambda a,e:[math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e)])(*map(math.radians,{'mesa': (168, 13), 'porto': (120, 58), 'fjell': (200, 11), 'isla': (-60, 38), 'kaede': (145, 31), 'ring': (-60, 7)}[MAP])))
 json.dump(J,open(OUT+'/track.json','w'),separators=(',',':'))
 bpy.ops.wm.save_as_mainfile(filepath=f'/home/claude/race/blender/world_{MAP}.blend')
 bpy.ops.export_scene.gltf(filepath=OUT+'/world.glb',export_format='GLB',export_yup=True,export_apply=False,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_animations=False,export_extras=False)

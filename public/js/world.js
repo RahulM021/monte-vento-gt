@@ -53,20 +53,26 @@ export const THEMES = {
   mesa: { ground: [.30, .17, .09], fog: [.80, .46, .26, .00062], sun: [1, .62, .32, 7.4], env: 1.0, expo: .90, kerb: [[.74, .68, .58], [.62, .16, .03]], disc: [1, .62, .28], g: 1, surf: { mu: .62, drag: 2.0 }, dust: [.66, .42, .24, .46] },
   porto: { ground: [.03, .035, .05], fog: [.045, .050, .085, .0011], sun: [.80, .88, 1, 1.5], env: 1.0, expo: 1.18, kerb: [[.70, .72, .74], [.02, .30, .42]], disc: [0, 0, 0], g: 2, night: true, surf: { mu: .96, drag: .15 }, dust: [.4, .4, .4, .1] },
   fjell: { ground: [.72, .76, .84], fog: [.80, .72, .78, .00085], sun: [1, .78, .60, 5.6], env: 1.05, expo: .90, kerb: [[.75, .77, .80], [.03, .14, .42]], disc: [1, .74, .52], g: 3, surf: { mu: .58, drag: 1.7 }, dust: [.92, .94, .98, .50] },
+  isla: { ground: [.06, .16, .19], fog: [.62, .76, .86, .00042], sun: [1, .93, .80, 6.8], env: 1.10, expo: .90, kerb: [[.74, .74, .70], [.01, .34, .40]], disc: [1, .92, .78], g: 0, v: 1, at: [-60, 38], sea: 1, surf: { mu: .66, drag: 1.2 }, dust: [.62, .54, .40, .34] },
+  kaede: { ground: [.09, .075, .045], fog: [.72, .66, .58, .00046], sun: [1, .84, .62, 6.8], env: 1.08, expo: .94, kerb: [[.74, .72, .68], [.48, .05, .02]], disc: [1, .82, .54], g: 0, v: 2, rot: 118, at: [145, 31], surf: { mu: .66, drag: 1.2 }, dust: [.36, .24, .13, .30] },
+  ring: { ground: [.08, .11, .08], fog: [.64, .73, .82, .00040], sun: [1, .93, .82, 6.6], env: 1.08, expo: .90, kerb: [[.76, .76, .76], [.02, .10, .50]], disc: [1, .92, .78], g: 0, v: 3, at: [-60, 38], surf: { mu: .68, drag: 1.1 }, dust: [.34, .30, .20, .24] },
 };
 
 // ---------- time of day and rain: each map has its own usual light, and every other one is built from it here
-export const NATIVE = { monte: 'day', mesa: 'sunset', porto: 'night', fjell: 'sunset' }, TIMES = ['day', 'sunset', 'night'];
-const DAY = { monte: 'sky.jpg', mesa: 'sky_mesa_day.jpg', fjell: 'sky_fjell_day.jpg', porto: 'sky_porto_day.jpg' }, LOW = { monte: 'sky_monte_sunset.jpg', mesa: 'mesa_sky.jpg', fjell: 'fjell_sky.jpg', porto: 'sky_porto_sunset.jpg' };
+export const NATIVE = { monte: 'day', mesa: 'sunset', porto: 'night', fjell: 'sunset', isla: 'day', kaede: 'day', ring: 'day' }, TIMES = ['day', 'sunset', 'night'];
+const DAY = { monte: 'sky.jpg', mesa: 'sky_mesa_day.jpg', fjell: 'sky_fjell_day.jpg', porto: 'sky_porto_day.jpg', isla: 'sky_porto_day.jpg', kaede: 'sky.jpg', ring: 'sky_porto_day.jpg' }, LOW = { monte: 'sky_monte_sunset.jpg', mesa: 'mesa_sky.jpg', fjell: 'fjell_sky.jpg', porto: 'sky_porto_sunset.jpg', isla: 'sky_porto_sunset.jpg', kaede: 'sky_monte_sunset.jpg', ring: 'sky_porto_sunset.jpg' }; // the newer maps share these pictures; makeSky turns them or puts the sea on the horizon
 export const skyFile = (id, tod) => tod == 'day' ? DAY[id] : tod == 'sunset' ? LOW[id] : id == 'porto' ? 'porto_sky.jpg' : DAY[id];
 const MOON = { fog: [.030, .040, .072, .00075], sun: [.60, .74, 1, 1.25], env: 1.1, expo: 1.22, disc: [.95, 1, 1.1], night: true, grade: 1 };
 const ALT = {
   monte: { sunset: { at: [145, 9], fog: [.84, .56, .44, .00046], sun: [1, .56, .30, 7.4], env: 1.45, expo: 1.02, disc: [1, .56, .26] }, night: { ...MOON, ground: [.006, .008, .010] } },
   mesa: { day: { at: [168, 44], fog: [.72, .76, .82, .00042], sun: [1, .92, .80, 6.6], env: 1.05, expo: .86, disc: [1, .92, .78] }, night: { ...MOON, at: [168, 44], ground: [.014, .012, .016] } },
   porto: { day: { at: [-60, 38], ground: [.09, .15, .18], fog: [.62, .72, .84, .00055], sun: [1, .93, .82, 6.2], env: 1.05, expo: .88, disc: [1, .92, .78], night: false }, sunset: { at: [-60, 7], ground: [.18, .11, .11], fog: [.78, .48, .40, .00070], sun: [1, .58, .34, 6.0], env: 1.0, expo: .95, disc: [1, .56, .26], night: false } },
-  fjell: { day: { at: [200, 27], fog: [.70, .80, .92, .00060], sun: [1, .94, .84, 6.0], env: 1.0, expo: .82, disc: [1, .92, .78] }, night: { ...MOON, at: [200, 27], ground: [.040, .048, .070], fog: [.050, .062, .100, .00085] } } };
+  fjell: { day: { at: [200, 27], fog: [.70, .80, .92, .00060], sun: [1, .94, .84, 6.0], env: 1.0, expo: .82, disc: [1, .92, .78] }, night: { ...MOON, at: [200, 27], ground: [.040, .048, .070], fog: [.050, .062, .100, .00085] } },
+  isla: { sunset: { at: [-60, 7], ground: [.20, .13, .13], fog: [.86, .56, .44, .00050], sun: [1, .58, .34, 6.8], env: 1.25, expo: 1.0, disc: [1, .56, .26] }, night: { ...MOON, at: [-60, 38], ground: [.006, .012, .020] } },
+  kaede: { sunset: { at: [145, 9], fog: [.84, .54, .40, .00050], sun: [1, .54, .28, 7.4], env: 1.45, expo: 1.02, disc: [1, .56, .26] }, night: { ...MOON, at: [145, 31], ground: [.008, .008, .009] } },
+  ring: { sunset: { at: [-60, 7], ground: [.12, .09, .09], fog: [.74, .52, .46, .00038], sun: [1, .66, .42, 8.2], env: 1.12, expo: 1.06, disc: [1, .58, .28] }, night: { ...MOON, at: [-60, 38], ground: [.010, .010, .014], env: 1.3, expo: 1.3 } } };
 export function themeFor(id, tod, rain) {
-  const t = { ...THEMES[id], ...(tod == NATIVE[id] ? {} : ALT[id][tod]) }; t.tod = tod; t.rain = !!rain; t.grade = t.grade || 0; t.grey = [0, 0, 0]; if (t.at) { const [a, e] = t.at.map(v => v * Math.PI / 180); t.dir = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; }
+  const t = { ...THEMES[id], ...(tod == NATIVE[id] ? {} : ALT[id][tod]) }; t.tod = tod; t.rain = !!rain; t.grade = t.grade || 0; t.grey = [0, 0, 0]; if (t.at) { const [a, e] = [t.at[0] + (t.rot || 0), t.at[1]].map(v => v * Math.PI / 180); t.dir = [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; }
   if (rain) { const g = t.grey = tod == 'night' ? (id == 'porto' ? [.060, .054, .070] : [.034, .040, .056]) : tod == 'sunset' ? [.42, .34, .35] : [.42, .46, .51], S = id == 'fjell'; t.fog = [...g.map(v => v * (S ? 1.12 : .92)), tod == 'night' ? .0016 : S ? .0030 : .0020]; t.sun = [.86, .92, 1, tod == 'night' ? .5 : 1.1]; t.env = t.env * (tod == 'night' ? 1.15 : 1.25); t.expo *= 1.06; }
   return t;
 }
@@ -110,11 +116,11 @@ function patch(m, uniforms, vert, frag, id) {
 export function makeSky(tex, sun, th = THEMES.monte) {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { t: { value: tex }, sun: { value: sun }, disc: { value: 1 }, gnd: { value: C3(...th.ground) }, dc: { value: C3(...th.disc) }, N: { value: th.grade || 0 }, R: { value: th.rain ? 1 : 0 }, gy: { value: C3(...(th.grey || [0, 0, 0])) } },
+    uniforms: { t: { value: tex }, sun: { value: sun }, disc: { value: 1 }, gnd: { value: C3(...th.ground) }, dc: { value: C3(...th.disc) }, N: { value: th.grade || 0 }, R: { value: th.rain ? 1 : 0 }, gy: { value: C3(...(th.grey || [0, 0, 0])) }, rot: { value: (th.rot || 0) / 360 }, sea: { value: th.sea ? 1 : 0 }, hz: { value: C3(...th.fog.slice(0, 3)) } },
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 sun, gnd, dc, gy; uniform float disc, N, R; ${NOISE}
-    void main(){ vec3 q=normalize(d); float v=.5-asin(clamp(q.y,-1.,1.))/3.14159265; float u=atan(q.z,q.x)/6.2831853+.5;
-      vec3 c=texture2D(t,vec2(u,1.-min(v,.508)/.515)).rgb; c=4.*c*c; float el=q.y;
+    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 sun, gnd, dc, gy, hz; uniform float disc, N, R, rot, sea; ${NOISE}
+    void main(){ vec3 q=normalize(d); float v=.5-asin(clamp(q.y,-1.,1.))/3.14159265; float u=atan(q.z,q.x)/6.2831853+.5+rot; float v0=v; if(sea>.5&&v>.425) v=.425-(v-.425)*.55;
+      vec3 c=texture2D(t,vec2(u,1.-min(v,.508)/.515)).rgb; c=4.*c*c; float el=q.y; if(sea>.5) c=mix(c,hz,smoothstep(.435,.5,v0)*.80); v=v0;
       if(N>.5){ float blue=smoothstep(1.35,2.1,c.b/max(.02,c.r))*smoothstep(.05,.22,el); float lm=dot(c,vec3(.2,.7,.1)); c=mix(vec3(lm),c,.55)*vec3(.044,.054,.082); vec2 g=vec2(atan(q.z,q.x)*90.*(1.-.55*el),asin(el)*90.), id=floor(g), f=fract(g)-.5; float r=h21(id+3.1), r2=h21(id+17.7); vec2 o=(vec2(r2,h21(id+8.3))-.5)*.6; c+=blue*step(.80,r)*(.15+1.5*pow(r2,6.))*smoothstep(.10,.02,length(f-o))*vec3(.85,.93,1.1); }
       if(R>.5){ vec2 p=q.xz/(max(el,0.)+.16); float cl=fb(p*1.1+3.)*.7+fb(p*2.9)*.3; vec3 grey=gy*(.62+.85*cl)*mix(1.12,.80,smoothstep(0.,.8,el)); c=mix(c*.55+gy*.30,grey,mix(.55,.97,smoothstep(.06,.26,el))); }
       c=mix(c,gnd,smoothstep(.505,.53,v));
@@ -156,9 +162,12 @@ export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, ti
     if(G>2.5){ float sn=smoothstep(${th.rain ? '.34,.66' : '.50,.78'},fb(vM*vec2(.9,.12)+3.)*.75+.42*smoothstep(hw-2.6,hw+.1,e)-.30*vC.r); col=mix(col,vec3(.74,.78,.86),sn*.85); rMul=mix(rMul,1.,sn); }
     if(G>.5) col*=G>2.5?1.55:1.3; diffuseColor.rgb=col; LAMP=1.0;`, 'road');
   // --- ground shared code
-  const gU = { tG: U(tex.grass), tR: U(tex.gravel), tA: U(tex.asphalt), G: U(th.g) };
+  const gU = { V: U(th.v || 0), tG: U(tex.grass), tR: U(tex.gravel), tA: U(tex.asphalt), G: U(th.g) };
   const grass = `vec3 g1=texture2D(tG,vM/4.).rgb; vec3 g2=texture2D(tG,vM/13.7+.31).rgb; float m1=fb(vM/42.), m2=fb(vM/9.+4.);
     vec3 grassC=mix(g1,g2,.42)*(.72+.62*m1); grassC=mix(grassC,grassC*vec3(1.45,1.2,.72),smoothstep(.42,.75,m2)*.55); float rMul=1.;
+    if(V>.5&&V<1.5){ grassC*=vec3(.92,1.12,.80); float ds_=vW.y+(m2-.5)*1.1, sd_=smoothstep(-1.25,-2.0,ds_); vec3 bs_=mix(vec3(.52,.41,.27),vec3(.66,.55,.38),m1)*(.92+.16*fb(vM/2.)); bs_*=mix(1.,.52,smoothstep(-2.75,-3.15,ds_)); grassC=mix(grassC,bs_,sd_); }
+    if(V>1.5&&V<2.5){ float lf_=vn(vM*3.1)*.6+vn(vM*7.3)*.4, k_=smoothstep(.40,.72,m2*.7+lf_*.45); grassC*=vec3(1.35,1.02,.72); vec3 lc_=mix(vec3(.30,.060,.012),vec3(.42,.20,.025),vn(vM*5.7+9.)); grassC=mix(grassC,lc_*(.5+.9*lf_),k_*.72); }
+    if(V>2.5) grassC*=vec3(1.05,1.25,.92);
     if(G>.5&&G<1.5){ float glm=dot(texture2D(tR,vM/5.).rgb,vec3(.4)); float rp=sin(vM.x*2.6+vM.y*1.1+fb(vM/5.)*9.); vec3 sand=mix(vec3(.36,.185,.090),vec3(.50,.285,.150),m1)*(.86+.10*rp*smoothstep(.35,.7,m2)+.35*(glm-.14)); grassC=mix(sand,grassC*vec3(1.2,.95,.6),smoothstep(.66,.80,m2)*.35); }
     if(G>1.5&&G<2.5){ vec2 tl=abs(fract(vM/1.5)-.5); float jn=smoothstep(.475,.495,max(tl.x,tl.y)); grassC=texture2D(tA,vM/2.4).rgb*2.1*vec3(.95,1.,1.08)*(1.-.45*jn)*(.8+.4*m1); }
     if(G>2.5){ float tr_=vn(vM*vec2(1.1,1.1))*.5+vn(vM*4.)*.25; grassC=mix(vec3(.66,.72,.84),vec3(.90,.92,.96),clamp(m1*1.1+tr_*.35-.05,0.,1.)); grassC=mix(grassC,g1*vec3(1.1,.95,.8),smoothstep(.70,.82,m2+.1*tr_)*.55); rMul=.85; }`;
@@ -171,7 +180,7 @@ export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, ti
     vec3 col=mix(grassC,gr,kg); col=mix(col,mix(G>2.5?vec3(.6,.64,.72):G>.5?vec3(.24,.14,.08):vec3(.10,.085,.055),(G>1.5&&G<2.5)?grassC:as,smoothstep(.5,.9,vC.g)),ka); diffuseColor.rgb=col; LAMP=G>2.5?.2:.5;`, 'verge');
   mats.terrain = new S({ roughness: 1, normalMap: tex.grass_n, normalScale: new THREE.Vector2(.6, .6) });
   patch(mats.terrain, gU, '', grass + `
-    float f=smoothstep(.15,.7,vC.r+(m2-.5)*.4); vec3 soil=mix(vec3(.030,.032,.014),vec3(.060,.048,.026),m2)*(.6+g1.g*6.); if(G>.5) f=0.; if(G>2.5) soil=vec3(.42,.45,.52); vec3 col=mix(grassC,soil,f*.86);
+    float f=smoothstep(.15,.7,vC.r+(m2-.5)*.4); vec3 soil=mix(vec3(.030,.032,.014),vec3(.060,.048,.026),m2)*(.6+g1.g*6.); if(G>.5) f=0.; if(G>2.5) soil=vec3(.42,.45,.52); if(V>.5) f*=V<1.5?smoothstep(-1.2,.6,vW.y)*.7:V<2.5?.35:.6; vec3 col=mix(grassC,soil,f*.86);
     float cl=smoothstep(.55,1.,vC.g+(m2-.5)*.5); if(G<.5) col=mix(col,vec3(.12,.10,.07)*(.6+m2),cl*.7);
     else if(G<1.5){ float zz=vW.y+3.*fb(vM/23.); float bd=vn(vec2(zz*.55,3.))*.6+vn(vec2(zz*1.7,9.))*.4; vec3 rk=mix(vec3(.20,.062,.028),vec3(.50,.215,.105),smoothstep(.25,.75,bd)); rk*=.62+.62*fb(vec2(dot(vM,vec2(.7,.7))/2.6,vW.y/6.)); rk=mix(rk,vec3(.60,.40,.26),smoothstep(.80,.86,bd)); col=mix(col,rk,smoothstep(.38,.72,vC.g+(m2-.5)*.3)); }
     else if(G>2.5) col=mix(col,vec3(.16,.15,.155)*(.6+m2),smoothstep(.80,1.,vC.g+(m2-.5)*.6)*.8);
@@ -200,13 +209,14 @@ export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, ti
     float hh=h21(id+sd*3.7), fl=h21(vec2(id.y,sd*1.3)); float on=step(1.-(.22+.36*tone),hh*.75+fl*.35); on=mix(on,.34,far); vec3 lc=mix(vec3(1.,.66,.34),vec3(.70,.88,1.),step(.62,h21(id.yx+sd*.7))); lc=mix(lc,vec3(1.,.74,.46),far); vec3 wall=mix(vec3(.055,.060,.072),vec3(.16,.13,.11),tone); 
     float shop=step(p.y,4.)*step(.6,p.y); vec3 sc=mix(vec3(1.,.55,.25),mix(vec3(.2,.9,1.),vec3(1.,.25,.65),step(.5,h21(vec2(sd*2.9,floor(p.x/9.))))),step(.45,h21(vec2(floor(p.x/9.),sd*2.1)))); 
     diffuseColor.rgb=mix(wall,vec3(.02,.025,.035),win); rMul=mix(1.,.12,win); ${LIT ? '' : 'diffuseColor.rgb=mix(wall*2.6,vec3(.05,.07,.09),win);'} GLOW=${LIT ? '1.' : DUSK ? '.42' : '.06'}*(win*on*lc*(.35+.75*hh)+shop*sc*(.55+.5*step(.12,fract(p.x/9.)))*.8); GLOW+=smoothstep(.985,1.,sin(p.x*.7+sd*9.))*0.;`, 'bld'); { const f = mats.bld.onBeforeCompile; mats.bld.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('float LAMP=0., WP=0.;', 'float LAMP=0., WP=0.; vec3 GLOW=vec3(0.);').replace(/totalEmissiveRadiance\+=diffuseColor.rgb\*vec3\(1.,.82,.60\)\*LAMP\*1.3;/, 'totalEmissiveRadiance+=GLOW*1.5+diffuseColor.rgb*vec3(1.,.8,.55)*.8*exp(-vW.y/9.);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=GLOW*1.5;'); }; mats.bld.customProgramCacheKey = () => 'bld' + LIT + DUSK + RAIN; }
-  const wn = tex.gravel_n.clone(); wn.wrapS = wn.wrapT = THREE.RepeatWrapping; wn.repeat.set(CITY ? 420 : 26, CITY ? 420 : 26); wn.needsUpdate = true;
-  mats.water = SNOW ? new S({ color: 0x9fbcd0, roughness: .22, metalness: .0, normalMap: wn, normalScale: new THREE.Vector2(.05, .05), envMapIntensity: 1.1 }) : new S({ color: CITY ? 0x04080f : MESA ? 0x0c2320 : 0x0a1c1e, roughness: .07, metalness: .1, normalMap: wn, normalScale: new THREE.Vector2(.16, .16), envMapIntensity: 1.4 });
+  const wn = tex.gravel_n.clone(); wn.wrapS = wn.wrapT = THREE.RepeatWrapping; wn.repeat.set(CITY || th.sea ? 420 : 26, CITY || th.sea ? 420 : 26); wn.needsUpdate = true;
+  mats.water = SNOW ? new S({ color: 0x9fbcd0, roughness: .22, metalness: .0, normalMap: wn, normalScale: new THREE.Vector2(.05, .05), envMapIntensity: 1.1 }) : new S({ color: CITY ? 0x04080f : MESA ? 0x0c2320 : th.sea ? (th.night ? 0x03141c : th.tod == 'sunset' ? 0x123a40 : 0x04525c) : 0x0a1c1e, roughness: .07, metalness: .1, normalMap: wn, normalScale: new THREE.Vector2(.16, .16), envMapIntensity: 1.4 });
   { // planar uv for the lake
     const w = gltf.scene.getObjectByName('lake'); const g = w.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2); let r = 0; for (let i = 0; i < p.count; i++) r = Math.max(r, Math.abs(p.getX(i)), Math.abs(p.getZ(i)));
     for (let i = 0; i < p.count; i++) { uv[2 * i] = p.getX(i) / r / 2 + .5; uv[2 * i + 1] = p.getZ(i) / r / 2 + .5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   }
-  const world = gltf.scene, list = []; world.traverse(o => { if (o.isMesh) list.push(o); });
+  const world = gltf.scene, list = []; if (india) { const t = world.getObjectByName('torii_vc'); if (t) t.removeFromParent(); } // the Indian theme has its own gates
+  world.traverse(o => { if (o.isMesh) list.push(o); });
   for (const o of list) {
     const k = o.material.name; o.material = mats[k] || mats.vc; o.receiveShadow = k != 'fence' && k != 'lamp';
     o.castShadow = ['armco', 'vc', 'vcm', 'glassb', 'banner', 'rock', 'bld'].includes(k); if (k == 'fence') o.renderOrder = 3;
@@ -243,7 +253,8 @@ export function buildWorld({ scene, J, T, gltf, treesGltf, floraGltf, tex, q, ti
   const chunks = {}; for (const t of J.trees) { const near = kinds[flora[t[3]]].imp === undefined || t[6] < q.treeNear, sz = near ? 140 : 340, k = [near ? 1 : 0, t[3], Math.floor(t[0] / sz), Math.floor(t[1] / sz)].join(); (chunks[k] ||= []).push(t); }
   const mtx = new THREE.Matrix4(), qt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const inst = (geo, mat, list, fn, shadow) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((t, i) => fn(im, t, i)); im.computeBoundingSphere(); im.castShadow = shadow; im.receiveShadow = shadow; im.matrixAutoUpdate = false; scene.add(im); return im; };
-  const setTree = (im, t, i) => { qt.setFromAxisAngle(up, t[5]); mtx.compose(new THREE.Vector3(t[0], t[2], -t[1]), qt, new THREE.Vector3(t[4] * (.92 + .16 * ((i * 37) % 10) / 10), t[4], t[4])); im.setMatrixAt(i, mtx); const v = .78 + .4 * ((i * 53) % 17) / 17; col.setRGB(v * (1 + .16 * ((i * 29) % 7) / 7), v, v * .92); im.setColorAt(i, col); };
+  const LEAF = map == 'kaede' ? [[4.6, .62, .30], [5.2, 1.05, .30], [5.0, 1.65, .30], [3.6, .42, .34], [1.6, 1.15, .6]] : null; // maple reds, oranges and golds
+  const setTree = (im, t, i) => { qt.setFromAxisAngle(up, t[5]); mtx.compose(new THREE.Vector3(t[0], t[2], -t[1]), qt, new THREE.Vector3(t[4] * (.92 + .16 * ((i * 37) % 10) / 10), t[4], t[4])); im.setMatrixAt(i, mtx); const v = .78 + .4 * ((i * 53) % 17) / 17; col.setRGB(v * (1 + .16 * ((i * 29) % 7) / 7), v, v * .92); if (LEAF && /broad/.test(flora[t[3]])) { const c = LEAF[Math.abs(i * 31 + Math.floor(t[0] / 23) * 7 + Math.floor(t[1] / 31) * 3) % 5]; col.r *= c[0]; col.g *= c[1]; col.b *= c[2]; } im.setColorAt(i, col); };
   for (const k in chunks) { const [near, ty] = k.split(',').map(Number), K = kinds[flora[ty]]; if (near) for (const [g, bark, mt] of K.near) inst(g, mt || (bark ? barkM : folM[K.imp]), chunks[k], setTree, flora[ty] != 'shrub'); else inst(impG[K.imp], impM[K.imp], chunks[k], setTree, false); }
   if (J.rocks && J.rocks.length && boulder) { const rc = {}; J.rocks.forEach(r => (rc[Math.floor(r[0] / 260) + '_' + Math.floor(r[1] / 260)] ||= []).push(r)); for (const k in rc) inst(boulder, solidM, rc[k], (im, r, i) => { qt.setFromAxisAngle(up, r[4]); mtx.compose(new THREE.Vector3(r[0], r[2], -r[1]), qt, new THREE.Vector3(r[3], r[3] * .85, r[3])); im.setMatrixAt(i, mtx); im.setColorAt(i, col.setScalar(.85 + .3 * ((i * 13) % 7) / 7)); }, true); }
 

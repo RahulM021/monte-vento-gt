@@ -4,6 +4,8 @@ const SURF = [ // grip, rolling drag (N per kg), bump
   { mu: 1, drag: 0, bump: 0 }, { mu: .96, drag: .15, bump: .45 }, { mu: .66, drag: 1.2, bump: .22 }, { mu: .60, drag: 5.0, bump: .35 }];
 const GEO = { ax: 1.36, trk: .845, nose: 2.25, half: .93, rf: .345, rr: .358 }; // axle, track and body sizes, overridden per car
 
+const BIKE = { ax: .715, trk: .09, nose: 1.02, half: .36, rf: .30, rr: .32, bike: 1, iz: .74 };
+
 export const CARS = {
   falcata: { name: 'Falcata GT', kind: 'Mid-engine V8', mass: 1270, power: 405, mu: 1.82, mu0: 1.62, aero: 5.39, drag: .60, bias: .455, gears: [2.92, 2.12, 1.66, 1.36, 1.14, .97], final: 4.0, red: 8400, idle: 1300, snd: 'flat8', stat: [84, 92, 90] },
   brannock: { name: 'Brannock V8', kind: 'Front-engine V8', mass: 1330, power: 448, mu: 1.82, mu0: 1.57, aero: 5.59, drag: .56, bias: .49, gears: [2.75, 2.0, 1.55, 1.26, 1.05, .89], final: 3.75, red: 7300, idle: 1000, snd: 'cross8', stat: [95, 91, 84] },
@@ -15,6 +17,13 @@ export const CARS = {
   cuneo: { name: 'Cuneo SV', kind: 'Wedge V12 supercar, 4WD', mass: 1460, power: 520, mu: 1.82, mu0: 1.60, aero: 6.22, drag: .64, bias: .465, gears: [2.78, 2.02, 1.59, 1.30, 1.08, .92], final: 3.90, red: 8600, idle: 1000, snd: 'v12r', awd: .34, stat: [100, 92, 83], geo: { ax: 1.36, trk: .845, nose: 2.36, half: .95 } },
   serafina: { name: 'Serafina GTB', kind: 'Mid-engine turbo V8', mass: 1255, power: 436, mu: 1.83, mu0: 1.67, aero: 5.36, drag: .59, bias: .445, gears: [2.86, 2.08, 1.64, 1.34, 1.12, .95], final: 3.95, red: 8200, idle: 1200, snd: 'v8t', stat: [89, 94, 94], geo: { ax: 1.36, trk: .845, nose: 2.36, half: .95 } },
   auto: { name: 'Toofan Auto', kind: 'Tuned auto-rickshaw', mass: 470, power: 41, mu: 1.56, mu0: 1.12, aero: 1.37, drag: .72, bias: .46, gears: [5.6, 3.75, 2.75, 2.15, 1.80, 1.58], final: 4.35, red: 7000, idle: 1100, snd: 'putput', cls: 'auto', stat: [24, 62, 86], geo: { ax: .90, trk: .56, nose: 1.40, half: .70, rf: .25, rr: .25, dx: -.15, tri: 1, lean: 3.4, shake: 1 } },
+  voltra: { name: 'Voltra E9', kind: 'Electric hypercar, 4WD', mass: 1480, power: 545, mu: 1.83, mu0: 1.60, aero: 6.4, drag: .68, bias: .48, gears: [.95], final: 4.0, red: 9500, idle: 260, snd: 'ev', ev: 1, awd: .42, stat: [100, 94, 90], geo: { ax: 1.36, trk: .845, nose: 2.36, half: .95 } },
+  marchesa: { name: 'Marchesa 62', kind: 'Sixties V12 racer', mass: 1060, power: 268, mu: 1.80, mu0: 1.34, aero: 4.5, drag: .50, bias: .49, gears: [2.65, 1.95, 1.53, 1.25, 1.05, .91], final: 3.95, red: 8000, idle: 900, snd: 'v12c', stat: [66, 86, 90], geo: { ax: 1.28, trk: .775, nose: 2.22, half: .89, rf: .335, rr: .345, lean: 1.5 } },
+  rhinox: { name: 'Rhinox 4x4', kind: 'Desert rally truck', mass: 1720, power: 455, mu: 1.79, mu0: 1.36, aero: 7.4, drag: .90, bias: .52, gears: [3.0, 2.2, 1.72, 1.40, 1.17, 1.0], final: 3.75, red: 6800, idle: 850, snd: 'v8d', awd: .5, off: 1, stat: [70, 84, 86], geo: { ax: 1.36, trk: .83, nose: 2.12, half: .97, rf: .41, rr: .41, lean: 1.9 } },
+  // race bikes: they lean into corners (carmodel.js) and otherwise follow the same tyre model as the cars
+  tempesta: { name: 'Tempesta V4', kind: 'Grand prix bike, V4', mass: 240, power: 176, mu: 1.86, mu0: 1.50, aero: 1.18, drag: .25, bias: .49, gears: [2.75, 2.08, 1.66, 1.38, 1.17, 1.02], final: 6.2, red: 15800, idle: 2600, snd: 'v4b', cls: 'bike', stat: [100, 98, 95], geo: { ...BIKE } },
+  kaze: { name: 'Kaze RR', kind: 'Grand prix bike, inline-four', mass: 236, power: 168, mu: 1.88, mu0: 1.54, aero: 1.12, drag: .245, bias: .50, gears: [2.72, 2.06, 1.65, 1.37, 1.16, 1.01], final: 6.3, red: 15800, idle: 2600, snd: 'i4b', cls: 'bike', stat: [96, 100, 97], geo: { ...BIKE } },
+  mistral: { name: 'Mistral 3', kind: 'Sport bike, triple', mass: 228, power: 150, mu: 1.86, mu0: 1.46, aero: 1.10, drag: .235, bias: .50, gears: [2.70, 2.05, 1.64, 1.36, 1.15, 1.0], final: 5.6, red: 13800, idle: 2200, snd: 'i3b', cls: 'bike', stat: [89, 96, 100], geo: { ...BIKE } },
   kivi: { name: 'Kivi R4', kind: 'Rally hatch, 4WD', mass: 1190, power: 330, mu: 1.81, mu0: 1.52, aero: 4.94, drag: .66, bias: .54, gears: [3.1, 2.25, 1.75, 1.42, 1.19, 1.01], final: 4.3, red: 7600, idle: 1200, snd: 'i4t', awd: .45, stat: [68, 88, 97], geo: { ax: 1.24, trk: .80, nose: 1.92, half: .95, rf: .325, rr: .325 } },
 };
 
@@ -26,11 +35,12 @@ export class CarSim {
   }
   place(s, d, v = 0) {
     const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = this.sE = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.clutch = 1; this.loc.near = -1;
-    this.T.locate(this.x, this.y, -1, this.loc); this.track(); if (v > 5) { while (this.gear < 6 && this.rpmAt(this.gear) > this.c.red * .8) this.gear++; } this.rpm = Math.max(this.c.idle, this.rpmAt(this.gear));
+    this.T.locate(this.x, this.y, -1, this.loc); this.track(); if (v > 5) { while (this.gear < this.c.gears.length && this.rpmAt(this.gear) > this.c.red * .8) this.gear++; } this.rpm = Math.max(this.c.idle, this.rpmAt(this.gear));
   }
   rpmAt(g) { return Math.abs(this.vx) / .352 * this.c.gears[g - 1] * this.c.final * 9.549; }
   torque(rpm) { // normalised so that peak power matches the spec
-    const c = this.c, x = rpm / c.red, pk = c.power * 1000 / (c.red * .9 / 9.549); const t = x < .25 ? .62 + x * 1.2 : x < .6 ? .92 + (x - .25) * .55 : x < .9 ? 1.112 - (x - .6) * .37 : x < 1 ? 1 - (x - .9) * 2.2 : 0; return pk * t;
+    const c = this.c, x = rpm / c.red, pk = c.power * 1000 / (c.red * .9 / 9.549); if (c.ev) return x < 1 ? pk * Math.min(2.9, .9 / Math.max(x, .05)) : 0; // an electric motor pulls hardest from standstill
+    const t = x < .25 ? .62 + x * 1.2 : x < .6 ? .92 + (x - .25) * .55 : x < .9 ? 1.112 - (x - .6) * .37 : x < 1 ? 1 - (x - .9) * 2.2 : 0; return pk * t;
   }
   track() {
     const L = this.loc, T = this.T; T.locate(this.x, this.y, L.near, L); this.z = T.surfZ(L.i, L.f, L.d); const rel = this.h - T.dh(L.i, L.f), c = Math.cos(rel), s = Math.sin(rel);
@@ -60,20 +70,20 @@ export class CarSim {
     this.hb = inp.hb; this.hbv += clamp((inp.hb && v > .3 ? 1 : inp.hb ? .4 : 0) - this.hbv, -dt / .5, dt / .24); this.drift += (this.hbv - this.drift) * Math.min(1, dt * (this.hbv > this.drift ? 7 : 1.6));
   }
   step(dt) {
-    const c = this.c, T = this.T, L = this.loc, wb = this.g.ax * 2, a = wb * (1 - c.bias), b = wb * c.bias, m = c.mass, I = m * 1.52, sp = Math.hypot(this.vx, this.vy);
+    const c = this.c, T = this.T, L = this.loc, wb = this.g.ax * 2, a = wb * (1 - c.bias), b = wb * c.bias, m = c.mass, I = m * (this.g.iz || 1.52), sp = Math.hypot(this.vx, this.vy);
     // surface under each wheel
     const rel = this.h - T.dh(L.i, L.f), cr = Math.cos(rel), sr = Math.sin(rel); let muF = 0, muR = 0, dragS = 0, bump = 0;
     for (let k = 0; k < 4; k++) { const lx = k < 2 ? this.g.ax : -this.g.ax, ly = k % 2 ? -this.g.trk : this.g.trk, d = L.d + lx * sr + ly * cr, q = T.surface(L.i, d), S = q == 2 && T.grass ? T.grass : SURF[q]; this.surf[k] = q; if (k < 2) muF += S.mu / 2; else muR += S.mu / 2; dragS += S.drag / 4; bump += S.bump / 4; }
-    this.bump = bump; { const sl = Math.max(this.drift, this.hbv), hg = (T.grip || 1) * (this.help || 1) * (1 - (1 - (c.mu0 || c.mu) / c.mu) * sl); muF *= c.mu * hg; muR *= c.mu * 1.10 * hg; } if (c.awd) { const lose = muF < c.mu * .85 ? 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
+    if (c.off) { dragS *= .45; bump *= .6; } this.bump = bump; { const sl = Math.max(this.drift, this.hbv), hg = (T.grip || 1) * (this.help || 1) * (1 - (1 - (c.mu0 || c.mu) / c.mu) * sl); muF *= c.mu * hg; muR *= c.mu * 1.10 * hg; } if (c.awd) { const lose = muF < c.mu * .85 ? c.off ? 1.42 : 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
     // loads
     const down = c.aero * sp * sp, W = m * G, tr = m * this.ax * .43 / wb; const Ff = Math.max(400, W * b / wb + down * .43 - tr), Fr = Math.max(400, W * a / wb + down * .57 + tr);
     // drivetrain
     let g = this.gear; if (this.shift > 0) { this.shift -= dt; this.clutch = 0; } else this.clutch = Math.min(1, this.clutch + dt / .13); const rw = this.rpmAt(Math.max(1, g)), dir = g < 0 ? -1 : 1; let target = Math.max(rw, c.idle);
-    if (g >= 1 && this.vx < 16) target = Math.max(target, Math.min(c.red * .62, c.idle + this.thr * c.red * .5)); if (this.spinR > .05) target *= 1 + this.spinR * .35;
+    if (g >= 1 && this.vx < 16 && !c.ev) target = Math.max(target, Math.min(c.red * .62, c.idle + this.thr * c.red * .5)); if (this.spinR > .05) target *= 1 + this.spinR * .35;
     this.rpm += (Math.min(target, c.red * 1.02) - this.rpm) * Math.min(1, dt * 18);
-    let drive = 0; if (this.shift <= 0) { const ratio = (g < 0 ? 3.0 : c.gears[g - 1]) * c.final; drive = this.rpm < c.red * 1.0 || g < 0 ? this.torque(this.rpm) * this.thr * ratio / .352 * .93 * dir : 0; if (g < 0 && this.vx < -14) drive = 0; if (this.thr < .05 && Math.abs(this.vx) > 3) drive -= Math.sign(this.vx) * 260 * ratio / 8 * (this.rpm / c.red) * 1.6; } drive *= this.clutch * (1 - .9 * this.hbv);
+    let drive = 0; if (this.shift <= 0) { const ratio = (g < 0 ? 3.0 : c.gears[g - 1]) * c.final; drive = this.rpm < c.red * 1.0 || g < 0 ? this.torque(this.rpm) * this.thr * ratio / .352 * .93 * dir : 0; if (g < 0 && this.vx < -14) drive = 0; if (this.thr < .05 && Math.abs(this.vx) > 3) drive -= Math.sign(this.vx) * 260 * (c.cls == 'bike' ? .42 : 1) * ratio / 8 * (this.rpm / c.red) * 1.6; } drive *= this.clutch * (1 - .9 * this.hbv);
     if (this.auto && g >= 1 && this.shift <= 0) {
-      if (rw > c.red * .965 && g < 6) { this.gear++; this.shift = .09; this.upshifted = 1; } else if (g > 1 && rw < c.red * (this.brk > .2 ? .60 : .52) && this.rpmAt(g - 1) < c.red * .90) { this.gear--; this.shift = .07; this.upshifted = -1; }
+      if (rw > c.red * .965 && g < c.gears.length) { this.gear++; this.shift = .09; this.upshifted = 1; } else if (g > 1 && rw < c.red * (this.brk > .2 ? .60 : .52) && this.rpmAt(g - 1) < c.red * .90) { this.gear--; this.shift = .07; this.upshifted = -1; }
     }
     // brakes: pressure follows speed and downforce, and fades out over the last metre per second so the car settles instead of jerking
     const press = this.brk * this.brk * (3 - 2 * this.brk) * .35 + this.brk * .65, soft = Math.min(1, Math.abs(this.vx) / 1.6), bt = press * (m * 19.5 + down * .62) * (this.vx > 0 ? 1 : -1) * soft; const bal = .60 + .05 * Math.min(1, this.slipR * 6); let bf = -bt * bal, br = -bt * (1 - bal);
@@ -151,7 +161,7 @@ export class Rival {
     }
     this.kd *= Math.exp(-3.2 * dt); this.kyaw += (-this.dyaw * 26 - this.kyaw * 7) * dt; this.dyaw += this.kyaw * dt; this.dyaw = clamp(this.dyaw, -.7, .7); this.d = clamp(this.d, -T.wr[i] + 1.1, T.wl[i] - 1.1);
     this.s += this.v * dt * (1 + this.d * T.k[i]); if (this.s >= L) this.s -= L;
-    this.spin += this.v / .35 * dt; this.slide = clamp(Math.abs(this.dyaw) * 3 + Math.abs(this.kd) * .1, 0, 1); let g = 1; while (g < 6 && this.v / .352 * c.gears[g - 1] * c.final * 9.549 > c.red * .95) g++; this.gear = g; const r = Math.max(c.idle, this.v / .352 * c.gears[g - 1] * c.final * 9.549); this.rpm += (r - this.rpm) * Math.min(1, dt * 14); this.sync(dt);
+    this.spin += this.v / .35 * dt; this.slide = clamp(Math.abs(this.dyaw) * 3 + Math.abs(this.kd) * .1, 0, 1); let g = 1; while (g < c.gears.length && this.v / .352 * c.gears[g - 1] * c.final * 9.549 > c.red * .95) g++; this.gear = g; const r = Math.max(c.idle, this.v / .352 * c.gears[g - 1] * c.final * 9.549); this.rpm += (r - this.rpm) * Math.min(1, dt * 14); this.sync(dt);
   }
   get sNow() { return this.s; } get dNow() { return this.d; } get vNow() { return this.v; }
 }

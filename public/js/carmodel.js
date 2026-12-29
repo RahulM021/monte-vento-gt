@@ -4,8 +4,8 @@ import { toFloat, SPONSORS, now } from './world.js';
 
 
 
-const LOOK = { black: [.012, .012, .013], carbon: [.022, .023, .026], rubber: [.017, .017, .018], tyremark: [.75, .60, .05], caliper: [.62, .03, .02], rim: [.075, .078, .085], disc: [.30, .29, .28], chrome: [.75, .76, .78], lampglass: [.05, .055, .06], glass: [.006, .008, .010], led: [.9, .95, 1], tail: [.30, 0, .004], paint: [1, 1, 1], white: [.72, .72, .70], canopy: [.80, .47, .012], seat: [.22, .012, .02], skin: [.34, .17, .09], khaki: [.33, .24, .12] };
-const GROUP = { black: 'solid', carbon: 'solid', rubber: 'solid', tyremark: 'solid', caliper: 'solid', white: 'solid', rim: 'metal', disc: 'metal', chrome: 'metal', glass: 'glass', lampglass: 'glass', clear: 'clear', led: 'led', tail: 'tail', paint: 'paint' };
+const LOOK = { black: [.012, .012, .013], carbon: [.022, .023, .026], rubber: [.017, .017, .018], tyremark: [.75, .60, .05], caliper: [.62, .03, .02], rim: [.075, .078, .085], disc: [.30, .29, .28], chrome: [.75, .76, .78], lampglass: [.05, .055, .06], glass: [.006, .008, .010], led: [.9, .95, 1], tail: [.30, 0, .004], paint: [1, 1, 1], white: [.72, .72, .70], canopy: [.80, .47, .012], seat: [.22, .012, .02], skin: [.34, .17, .09], khaki: [.33, .24, .12], suita: [1, 1, 1], suitb: [1, 1, 1] };
+const GROUP = { black: 'solid', carbon: 'solid', rubber: 'solid', tyremark: 'solid', caliper: 'solid', white: 'solid', rim: 'metal', disc: 'metal', chrome: 'metal', glass: 'glass', lampglass: 'glass', clear: 'clear', led: 'led', tail: 'tail', paint: 'paint', suita: 'suita', suitb: 'suitb' };
 
 function merge(list) {
   let nv = 0, ni = 0; for (const [g] of list) { nv += g.attributes.position.count; ni += g.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, k = 0;
@@ -15,7 +15,7 @@ function merge(list) {
 
 export function prepCar(gltf) { // -> { body:{solid,metal,..}, body_lod:{..}, wheelF:{..}, ... }
   const out = {}; gltf.scene.updateMatrixWorld(true);
-  gltf.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !/^(body|wheel[FR]|caliper)(_lod)?$/.test(p.name)) p = p.parent; if (!p) return; const low = p.name.endsWith('_lod'), wheel = p.name.startsWith('wheel'); const g = toFloat(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); const m = o.material.name; let k = GROUP[m] || 'solid'; if (low && (k == 'metal' || k == 'led')) k = 'solid'; if (low && wheel) k = 'solid'; ((out[p.name] ||= {})[k] ||= []).push([g, LOOK[m] || [.1, .1, .1]]); });
+  gltf.scene.traverse(o => { if (!o.isMesh) return; let p = o; while (p && !/^(body|wheel[FR]|caliper|fork|rider)(_lod)?$/.test(p.name)) p = p.parent; if (!p) return; const low = p.name.endsWith('_lod'), wheel = p.name.startsWith('wheel'); const g = toFloat(o.geometry.clone()); g.applyMatrix4(o.matrixWorld); const m = o.material.name; let k = GROUP[m] || 'solid'; if (low && (k == 'metal' || k == 'led')) k = 'solid'; if (low && wheel) k = 'solid'; ((out[p.name] ||= {})[k] ||= []).push([g, LOOK[m] || [.1, .1, .1]]); });
   for (const p in out) for (const k in out[p]) out[p][k] = merge(out[p][k]); return out;
 }
 
@@ -25,6 +25,7 @@ export const SCHEMES = [
 export function livery(sc, size, style, kind) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), S = size; const X = x => (x + 2.5) / 5 * S, T = y => (1.1 - y) / 2.2 * .5 * S, L = z => S - z / 1.35 * .25 * S, R = z => .75 * S - z / 1.35 * .25 * S, F = '"Saira Extra Condensed", "Baloo 2", "Arial Narrow", sans-serif', px = m => m * S / 5;
   g.fillStyle = sc.a; g.fillRect(0, 0, S, S); const poly = (P, f, col) => { g.fillStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), f(y)) : g.moveTo(X(x), f(y))); g.closePath(); g.fill(); };
+  if (kind == 'bike') return bikePaint(c, g, sc, S, style, F);
   if (kind == 'auto') return autoPaint(c, g, sc, poly, { X, T, L, R, px, F });
   // top
   if (style == 0) { for (const s of [1, -1]) { poly([[2.5, .07 * s], [2.5, .30 * s], [-2.5, .34 * s], [-2.5, .09 * s]], T, sc.b); poly([[2.5, .33 * s], [2.5, .355 * s], [-2.5, .395 * s], [-2.5, .37 * s]], T, sc.b); } }
@@ -62,6 +63,20 @@ function autoPaint(c, g, sc, poly, { X, T, L, R, px, F }) {
   }
   poly([[2.5, .10], [2.5, -.10], [.6, -.10], [.6, .10]], T, sc.b); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+// race bike: the texture holds one side view above the other, about 2.2 m long and 1.2 m high
+function bikePaint(c, g, sc, S, style, F) {
+  const X = x => (x + 1.1) / 2.2 * S, L = z => S - z / 2.4 * S, R = z => S / 2 - z / 2.4 * S, px = m => m * S * .435, ink = h => luma(h) ? '#16171a' : '#ffffff';
+  for (const [f, m] of [[L, 1], [R, 0]]) {
+    g.save(); g.beginPath(); g.rect(0, m ? S / 2 : 0, S, S / 2); g.clip(); const poly = (P, col) => { g.fillStyle = col; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), f(y)) : g.moveTo(X(x), f(y))); g.closePath(); g.fill(); };
+    if (style == 0) { poly([[1.1, 0], [1.1, .60], [.42, .52], [.0, .30], [-.6, .20], [-.6, 0]], sc.c); poly([[1.1, .62], [.42, .55], [.0, .33], [-.6, .23], [-.6, .30], [.0, .40], [.40, .62], [1.1, .70]], sc.b); poly([[1.1, .99], [.55, 1.03], [.2, .90], [.2, .94], [.55, 1.2], [1.1, 1.2]], sc.b); poly([[-.45, .70], [-1.1, .86], [-1.1, .93], [-.45, .79]], sc.b); }
+    if (style == 1) { poly([[1.1, 0], [1.1, 1.2], [.60, 1.2], [.44, .72], [.60, 0]], sc.b); poly([[.57, 1.2], [.41, .72], [.57, 0], [.49, 0], [.33, .72], [.49, 1.2]], sc.c); poly([[.10, 0], [-.10, .42], [-.6, .42], [-.6, 0]], sc.c); poly([[-.74, 0], [-.66, 1.2], [-1.1, 1.2], [-1.1, 0]], sc.b); }
+    if (style == 2) { poly([[1.1, .88], [.4, .72], [-.1, .46], [-.6, .36], [-.6, 0], [1.1, 0]], sc.b); poly([[1.1, .88], [.4, .72], [-.1, .46], [-.6, .36], [-.6, .41], [-.1, .52], [.4, .78], [1.1, .93]], sc.c); poly([[-.35, .72], [-1.1, .90], [-1.1, 1.2], [-.62, 1.2]], sc.c); }
+    if (now.india) { const dot = (x, z, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), f(z), px(r), 0, 6.3); g.fill(); }; for (let i = 0; i < 20; i++) dot(.34 - i * .04, .205 + .004 * i, .010, i % 2 ? '#ffc21a' : '#fff6e6'); for (let k = 0; k < 10; k++) dot(.115 + Math.cos(k * .6283) * .042, .93 + Math.sin(k * .6283) * .042, .025, k % 2 ? '#ffc21a' : '#e8650a'); dot(.115, .93, .026, '#fff6e6'); }
+    const txt = (s, x, z, h, col, rot, w, edge) => { g.save(); g.translate(X(x), f(z)); g.rotate(m ? -rot : rot); if (m) g.scale(-1, 1); g.font = `italic 800 ${px(h)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (edge) { g.lineWidth = px(h) * .16; g.lineJoin = 'round'; g.strokeStyle = edge; g.strokeText(s, 0, px(h) * .05, w && px(w)); } g.fillStyle = col; g.fillText(s, 0, px(h) * .05, w && px(w)); g.restore(); };
+    txt(sc.n, .575, .875, .20, '#fff', 0, .3, '#111'); txt(SPONSORS[(sc.n * 3) % 12], .10, .275, .085, style == 1 ? ink(sc.a) : ink(style == 0 ? sc.c : sc.b), 0, .42); txt(sc.n, -.80, .925, .105, '#fff', 0, .2, '#111'); txt(SPONSORS[(sc.n + 4) % 12], .37, .46, .055, ink(style == 1 ? sc.a : style == 0 ? sc.a : sc.b), 0, .20); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 function signs(sc) { // tailboard slogan and number plate
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'), F = '"Saira Extra Condensed", "Baloo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = now.india ? '#ffc21a' : '#14171c'; g.fillRect(0, 80, 512, 80); g.fillStyle = now.india ? '#a3141a' : '#ffc21a'; g.font = `800 66px ${F}`; g.fillText(now.india ? 'HORN  OK  PLEASE' : 'HIGH SPEED TAXI', 256, 124, 490);
@@ -79,24 +94,29 @@ export class CarModel {
     const C = common(), S = THREE.MeshStandardMaterial; this.root = new THREE.Group(); this.tilt = new THREE.Group(); this.root.add(this.tilt); this.wheels = []; const geo = this.geo = { ax: 1.36, trk: .845, rf: .345, rr: .358, nose: 2.25, half: .93, lean: 1, dx: 0, ...(opt.geo || {}) };
     this.tail = new S({ color: 0x5a0004, emissive: 0xff0a05, emissiveIntensity: .7, roughness: .25 });
     const P = opt.hero ? THREE.MeshPhysicalMaterial : THREE.MeshPhysicalMaterial; this.paint = new P({ map: livery(scheme, opt.size || 1024, opt.style || 0, opt.kind), metalness: .22, roughness: .42, clearcoat: 1, clearcoatRoughness: .035, envMapIntensity: 1.12 });
-    const M = { ...C, tail: this.tail, paint: this.paint };
+    const M = { ...C, tail: this.tail, paint: this.paint }; if (geo.bike) { this.suit = [scheme.a, scheme.b].map(h => new S({ color: h, roughness: .46, envMapIntensity: .9 })); M.suita = this.suit[0]; M.suitb = this.suit[1]; }
+    this.leanG = geo.bike ? new THREE.Group() : this.root; if (geo.bike) { this.root.add(this.leanG); this.leanG.add(this.tilt); this.lean = this.leanV = 0; } // bikes tip over as a whole, their shadow patch stays on the road
     const mk = (parts, par, low) => { for (const k in parts) { const m = new THREE.Mesh(parts[k], M[k]); m.castShadow = k != 'led' && k != 'clear'; m.receiveShadow = true; par.add(m); } };
     this.hi = new THREE.Group(); this.lo = new THREE.Group(); mk(prep.body, this.hi); mk(prep.body_lod, this.lo); this.tilt.add(this.hi, this.lo); this.hi.position.x = this.lo.position.x = geo.dx; if (opt.kind == 'auto') { this.sign = signs(scheme); for (const [w, h, y, v] of [[1.02, .15, .955, 0], [.42, .14, .76, .5]]) { const p = new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, v + u.getY(i) * .5); const m = new THREE.Mesh(p, new S({ map: this.sign, roughness: .5, emissive: 0xffffff, emissiveMap: this.sign, emissiveIntensity: .12 })); m.rotation.y = -Math.PI / 2; m.position.set(-1.342 + geo.dx, y, 0); this.tilt.add(m); } }
     for (let k = 0; k < 4; k++) {
-      if (geo.tri && k == 1) continue; // three-wheelers have a single front wheel in the middle
-      const front = k < 2, left = k % 2 == 0, st = new THREE.Group(), fl = new THREE.Group(), sp = new THREE.Group(), hi = new THREE.Group(), lo = new THREE.Group(); st.position.set(front ? geo.ax : -geo.ax, front ? geo.rf : geo.rr, geo.tri && front ? 0 : left ? -geo.trk : geo.trk); fl.rotation.y = left ? 0 : Math.PI; mk(prep[front ? 'wheelF' : 'wheelR'], hi); mk(prep[front ? 'wheelF_lod' : 'wheelR_lod'], lo); sp.add(hi, lo); fl.add(sp); const cal = new THREE.Group(); mk(prep.caliper, cal); fl.add(cal); st.add(fl); this.root.add(st); this.wheels.push({ st, sp, hi, lo, cal, front, s: left ? -1 : 1, y: st.position.y });
+      if (geo.tri && k == 1 || geo.bike && k % 2) continue; // three-wheelers have a single front wheel in the middle, bikes one at each end
+      const front = k < 2, left = k % 2 == 0, st = new THREE.Group(), fl = new THREE.Group(), sp = new THREE.Group(), hi = new THREE.Group(), lo = new THREE.Group(); st.position.set(front ? geo.ax : -geo.ax, front ? geo.rf : geo.rr, geo.bike || geo.tri && front ? 0 : left ? -geo.trk : geo.trk); fl.rotation.y = left ? 0 : Math.PI; mk(prep[front ? 'wheelF' : 'wheelR'], hi); mk(prep[front ? 'wheelF_lod' : 'wheelR_lod'], lo); sp.add(hi, lo); fl.add(sp); const cal = new THREE.Group(); if (prep.caliper) mk(prep.caliper, cal); fl.add(cal); st.add(fl); this.leanG.add(st); this.wheels.push({ st, sp, hi, lo, cal, front, s: left ? -1 : 1, y: st.position.y });
     }
+    if (geo.bike) { const part = (n, x, y) => { const p = new THREE.Group(), a = new THREE.Group(), b = new THREE.Group(); mk(prep[n], a); mk(prep[n + '_lod'], b); a.position.set(-x, -y, 0); b.position.set(-x, -y, 0); p.add(a, b); return [p, a, b]; }; this.fork = part('fork', geo.ax, geo.rf); this.wheels[0].st.add(this.fork[0]); this.rider = part('rider', -.2, .8); this.rider[0].position.set(-.2, .8, 0); this.tilt.add(this.rider[0]); }
     const b = new THREE.Mesh(new THREE.PlaneGeometry(geo.nose * 2.44, geo.half * 2.96).rotateX(-Math.PI / 2), C.blob); b.position.y = .025; b.renderOrder = 1; this.root.add(b); this.lod(true); this.p = 0; this.q = 0; this.pv = 0; this.qv = 0; this.hv = 0; this.hh = 0;
   }
-  dispose() { if (this.sign) this.sign.dispose(); this.paint.map.dispose(); this.paint.dispose(); this.tail.dispose(); this.root.removeFromParent(); }
+  dispose() { if (this.sign) this.sign.dispose(); if (this.suit) this.suit.forEach(m => m.dispose()); this.paint.map.dispose(); this.paint.dispose(); this.tail.dispose(); this.root.removeFromParent(); }
   setScheme(sc, size, style) { this.paint.map.dispose(); this.paint.map = livery(sc, size, style); }
-  lod(h) { if (this.isHi === h) return; this.isHi = h; this.hi.visible = h; this.lo.visible = !h; for (const w of this.wheels) { w.hi.visible = h; w.lo.visible = !h; w.cal.visible = h; } }
+  lod(h) { if (this.isHi === h) return; this.isHi = h; this.hi.visible = h; this.lo.visible = !h; for (const w of this.wheels) { w.hi.visible = h; w.lo.visible = !h; w.cal.visible = h; } for (const p of [this.fork, this.rider]) if (p) { p[1].visible = h; p[2].visible = !h; } }
   sync(o, dt, ay = 0) { // o: CarSim or Rival
     this.root.position.set(o.x, o.z, -o.y); this.root.rotation.set(0, o.h, 0, 'YXZ'); this.root.rotateZ(Math.atan(o.grade || 0)); this.root.rotateX(Math.atan(o.bank || 0));
     // sprung body
     const tp = Math.max(-.035, Math.min(.03, -(o.ax || 0) * .0024)), tr = Math.max(-.045, Math.min(.045, ay * .0024)) * this.geo.lean; const k = 78, d = 12.5; if (dt > 0) { const n = Math.min(3, Math.ceil(dt / .012)), h = Math.min(dt, .04) / n; for (let i = 0; i < n; i++) { this.pv += ((tp - this.p) * k - this.pv * d) * h; this.p += this.pv * h; this.qv += ((tr - this.q) * k - this.qv * d) * h; this.q += this.qv * h; const by = o.bump ? (Math.random() - .5) * o.bump * Math.min(1, Math.abs(o.vx || 0) / 25) * .10 : 0; this.hv += ((by - this.hh) * 420 - this.hv * 24) * h; this.hh += this.hv * h; } }
     this.tilt.rotation.set(this.q, 0, -this.p); this.tilt.position.y = this.hh - .004 + (this.geo.shake && dt > 0 ? (Math.random() - .5) * .007 : 0);
-    this.wheels.forEach((w, i) => { if (w.front) w.st.rotation.y = o.steer; w.sp.rotation.z = (w.s * o.spin) % 6.28318; w.st.position.y = w.y + this.hh * .25; });
+    if (this.geo.bike) { // lean: enough to balance the corner, reached smoothly; the rider hangs off to the inside
+      const v = Math.abs(o.vx === undefined ? o.v || 0 : o.vx), want = Math.max(-1.0, Math.min(1.0, Math.atan(ay / 9.81) * 1.02)) * Math.min(1, v / 7 || (v ? 0 : 1)); if (dt > 0) { const n = Math.min(4, Math.ceil(dt / .012)), h = Math.min(dt, .05) / n; for (let i = 0; i < n; i++) { this.leanV += ((want - this.lean) * 95 - this.leanV * 18.5) * h; this.lean += this.leanV * h; } }
+      const a = this.lean, R = this.rider[0]; this.leanG.rotation.x = -a; this.leanG.position.y = .085 * (1 - Math.cos(a)); this.tilt.rotation.x = 0; this.tilt.rotation.z = -this.p * .9; R.position.z = -Math.sin(a) * .17; R.rotation.x = -a * .26; R.position.y = .8 - Math.abs(a) * .03; R.rotation.z = o.brk > .1 && o.brk ? (R.rotation.z + (.10 - R.rotation.z) * Math.min(1, dt * 6)) : R.rotation.z * (1 - Math.min(1, dt * 6)); }
+    this.wheels.forEach((w, i) => { if (w.front) w.st.rotation.y = this.geo.bike ? o.steer * .55 : o.steer; w.sp.rotation.z = (w.s * o.spin) % 6.28318; w.st.position.y = w.y + this.hh * .25; });
     this.tail.emissiveIntensity = o.brk > .1 ? 7 : .7;
   }
 }
