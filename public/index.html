@@ -31,6 +31,7 @@ h1,h2{margin:0;font:800 50px/.95 var(--num);text-wrap:balance}h2{font-size:44px}
 #bar{height:100%;width:0;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px)}
 </style>
 <div id="load"><h1>Monte Vento GT</h1><p id="ltxt" role="status">Loading the circuit</p><div id="track"><div id="bar"></div></div></div>
+<p id="turn" role="status" hidden></p>
 <canvas id="view" tabindex="0" aria-label="Racing view"></canvas>
 
 <style>
@@ -63,6 +64,7 @@ body:not(.india) .ionly{display:none!important}#hsteps{margin:0;padding-left:22p
 @media(max-width:820px) and (orientation:portrait) and (max-height:620px){#menu header,#mtext,.keys,.tnote{display:none!important}#menu{gap:8px;padding-top:26px}}
 @media(max-height:560px) and (orientation:landscape){#menu{width:min(420px,54%);padding:10px 16px 10px;gap:7px;background:linear-gradient(90deg,rgba(12,15,20,.94),rgba(12,15,20,.86) 84%,rgba(12,15,20,0))}#menu header,#mtext,.keys,.tnote,#mfull{display:none!important}.india #menu{background:linear-gradient(90deg,rgba(58,10,30,.95),rgba(58,10,30,.88) 84%,rgba(58,10,30,0))}#themes img{aspect-ratio:16/7}#themes span{padding:6px 4px 7px}#go{min-height:46px;font-size:26px}#maps button{font-size:13px}#maps span{padding:3px 1px 4px}#maps img{aspect-ratio:16/8}.opt button,#tabs button{min-height:40px}.opt[data-t="set"] button,.row[data-t="set"] button{min-height:37px!important}.pick b{font-size:28px}#rform,#rin{gap:5px;padding:8px 10px}#rlist li{padding:4px 0}#rshow{font-size:30px}}
 #maps span{white-space:nowrap;font-size:13px}@media(max-width:420px){#maps span{font-size:11.5px;letter-spacing:-.01em;padding-left:0;padding-right:0}#maps{gap:5px}}
+#turn{position:fixed;z-index:21;top:calc(12px + env(safe-area-inset-top));right:12px;margin:0;padding:9px 16px;border-radius:20px;background:rgba(14,17,22,.82);font-weight:600;pointer-events:none}#turn[hidden],[data-s=race] #turn{display:none}@media(orientation:portrait){#turn{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}}
 /* map pictures with the name on top, in two short rows */
 #maps{grid-template-columns:repeat(12,1fr);gap:5px}#maps button{position:relative;display:block;height:72px;grid-column:span 3;border-radius:5px}#maps button:nth-child(n+5){grid-column:span 4}#maps img{height:100%;aspect-ratio:auto}#maps span{position:absolute;left:0;right:0;bottom:0;padding:12px 2px 4px!important;background:linear-gradient(transparent,rgba(0,0,0,.82));text-shadow:0 1px 2px #000}#maps button[aria-pressed=true] span{background:#fff;text-shadow:none;padding:3px 2px 4px!important}
 @media(max-width:820px) and (orientation:portrait){#maps button{height:45px}}@media(max-width:820px) and (orientation:portrait) and (max-height:620px){#maps button{height:43px}}@media(max-height:560px) and (orientation:landscape){#maps button{height:38px}}
@@ -96,7 +98,7 @@ body:not(.india) .ionly{display:none!important}#hsteps{margin:0;padding-left:22p
  <div class="opt tonly" role="group" aria-label="Steering" data-t="set"><span>Steering</span><div id="steer"><button type="button" data-v="buttons">Buttons</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="tilt">Tilt</button></div></div>
  <div class="opt" role="group" aria-label="Driving help" data-t="set" data-opt="assist"><span>Driving help</span><div><button type="button" data-v="2">Full</button><button type="button" data-v="1">Some</button><button type="button" data-v="0">Off</button></div></div>
  <div class="opt" role="group" aria-label="Racing line" data-t="set" data-opt="line"><span>Racing line</span><div><button type="button" data-v="true">Show</button><button type="button" data-v="false">Hide</button></div></div>
- <div class="opt fsopt" role="group" aria-label="Full screen when racing" data-t="set" data-opt="full"><span>Full screen</span><div><button type="button" data-v="true">On start</button><button type="button" data-v="false">Never</button></div></div>
+ <div class="opt fsopt" role="group" aria-label="Open in full screen" data-t="set" data-opt="full"><span>Full screen</span><div><button type="button" data-v="true">On</button><button type="button" data-v="false">Off</button></div></div>
  <div class="opt" role="group" aria-label="Graphics" data-t="set" data-opt="gfx"><span>Graphics</span><div><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div></div>
  <p id="gnote2" role="status" hidden></p>
  <p id="gnote" data-t="set" hidden>Graphics change after a reload.<button type="button" id="greload">Reload now</button></p>

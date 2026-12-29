@@ -160,9 +160,16 @@ function showResults() {
 
 // ---------- full screen (browsers only allow it from a tap, click or key press)
 const root = document.documentElement, fsOn = () => document.fullscreenElement || document.webkitFullscreenElement, fsCan = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-async function goFull() { if (!fsCan || fsOn()) return; try { await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); if (touch && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { } }
+let fsWait = 0; const sideways = () => { try { if (touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape').catch(() => { }); } catch { } };
+async function goFull() { if (!fsCan || fsOn() || fsWait) return; fsWait = 1; try { await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); await sideways(); } catch { } fsWait = 0; hint(); }
+// open in full screen and landscape: the very first tap, click or key anywhere does it. Someone who leaves full screen is left alone until the next Start
+const appMode = matchMedia('(display-mode: fullscreen)').matches; let autoFull = !appMode; if (appMode) sideways();
+const firstTap = e => { if (!autoFull || !cfg.full || fsOn()) return; if (e.type == 'keydown' ? /^(Escape|Tab|KeyF|Meta|Control|Alt|Shift)/.test(e.code) || e.ctrlKey || e.metaKey : e.target.closest && e.target.closest('input,#mfull,#bfull,.inst,[data-opt=full]')) return; goFull(); };
+addEventListener('click', firstTap, true); addEventListener('keydown', firstTap, true);
+function hint() { const l = $('turn'), up = innerHeight > innerWidth, tap = autoFull && fsCan && cfg.full && !fsOn(); l.textContent = tap ? 'Tap anywhere for full screen' : 'Turn your phone sideways'; l.hidden = !touch || !(tap || up); }
+addEventListener('resize', hint); hint();
 function toggleFull() { if (!fsOn()) return goFull(); G.leaving = 1; try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch { } }
-for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { const on = !!fsOn(); document.body.classList.toggle('full', on); $('mfull').textContent = $('bfull').textContent = on ? 'Exit full screen' : 'Full screen'; if (!on && !G.leaving && (G.state == 'race' || G.state == 'count')) pause(true); G.leaving = 0; if (post) { G.resize = 1; setTimeout(() => { G.resize = 1; }, 350); } });
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { const on = !!fsOn(); autoFull = false; hint(); document.body.classList.toggle('full', on); $('mfull').textContent = $('bfull').textContent = on ? 'Exit full screen' : 'Full screen'; if (!on && !G.leaving && (G.state == 'race' || G.state == 'count')) pause(true); G.leaving = 0; if (post) { G.resize = 1; setTimeout(() => { G.resize = 1; }, 350); } });
 
 // ---------- input
 const key = {}, tc = { l: 0, r: 0, g: 0, b: 0, h: 0, s: 0 }; const inp = { steer: 0, thr: 0, brk: 0, hb: 0, analog: false, analogT: false }; let camMode = store.get('cam', 0), padPrev = {};
