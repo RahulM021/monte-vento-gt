@@ -2,6 +2,7 @@
 const G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const SURF = [ // grip, rolling drag (N per kg), bump
   { mu: 1, drag: 0, bump: 0 }, { mu: .96, drag: .15, bump: .45 }, { mu: .66, drag: 1.2, bump: .22 }, { mu: .60, drag: 5.0, bump: .35 }];
+export const HUG = [1, 1.6, 2.1]; // how much extra grip a held corner may use, by Driving help setting
 const GEO = { ax: 1.36, trk: .845, nose: 2.25, half: .93, rf: .345, rr: .358 }; // axle, track and body sizes, overridden per car
 
 // menu groups; rivals come from the same group where they can
@@ -40,10 +41,10 @@ export class CarSim {
   constructor(T, spec) {
     this.T = T; this.c = spec; this.g = { ...GEO, ...spec.geo }; this.x = this.y = this.h = 0; this.vx = this.vy = this.r = 0; this.loc = { i: 0, f: 0, s: 0, d: 0, nx: 0, ny: 1, near: -1 };
     this.gear = 1; this.rpm = spec.idle; this.shift = 0; this.steer = 0; this.sIn = this.sE = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.assist = 2; this.auto = true;
-    this.slipF = this.slipR = 0; this.surf = [0, 0, 0, 0]; this.hit = 0; this.hitX = 0; this.lapS = 0; this.spin = 0; this.spinR = 0; this.ax = this.ay = 0; this.z = 0; this.pitch = this.roll = 0; this.grade = 0; this.bank = 0; this.wheelLock = 0; this.hbv = 0; this.drift = 0; this.clutch = 1; this.aF = this.aR = 0; this.fb = 0; this.upshifted = 0; this.slide = 0;
+    this.slipF = this.slipR = 0; this.surf = [0, 0, 0, 0]; this.hit = 0; this.hitX = 0; this.lapS = 0; this.spin = 0; this.spinR = 0; this.ax = this.ay = 0; this.z = 0; this.pitch = this.roll = 0; this.grade = 0; this.bank = 0; this.wheelLock = 0; this.hbv = 0; this.drift = 0; this.clutch = 1; this.aF = this.aR = 0; this.fb = 0; this.hug = 1; this.upshifted = 0; this.slide = 0;
   }
   place(s, d, v = 0) {
-    const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = this.sE = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.clutch = 1; this.loc.near = -1;
+    const o = this.T.pos(s, d, {}); this.x = o.x; this.y = o.y; this.h = this.T.dh(o.i, o.f); this.vx = v; this.vy = this.r = 0; this.steer = this.sIn = this.sE = 0; this.gear = 1; this.shift = 0; this.hbv = this.drift = this.aF = this.aR = this.fb = this.brk = this.thr = 0; this.hug = 1; this.clutch = 1; this.loc.near = -1;
     this.T.locate(this.x, this.y, -1, this.loc); this.track(); if (v > 5) { while (this.gear < this.c.gears.length && this.rpmAt(this.gear) > this.c.red * .8) this.gear++; } this.rpm = Math.max(this.c.idle, this.rpmAt(this.gear));
   }
   rpmAt(g) { return Math.abs(this.vx) / .352 * this.c.gears[g - 1] * this.c.final * 9.549; }
@@ -56,18 +57,22 @@ export class CarSim {
     const gr = T.grade[L.i] + (T.grade[(L.i + 1) % T.n] - T.grade[L.i]) * L.f, bk = T.mix(T.bank, L.i, L.f) * (Math.abs(L.d) < 8 ? 1 : 0); this.grade = gr * c + bk * s; this.bank = -gr * s + bk * c;
   }
   controls(inp, dt) { // smooth keyboard steering, speed-aware lock
-    const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog, help = this.help = this.assist == 2 ? 1 + .18 * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) : 1, grip = Math.min(1, this.T.grip || 1) * help, aLat = c.mu * grip * (G + c.aero * v * v / c.mass);
+    const v = Math.abs(this.vx), c = this.c, tgt = inp.steer, an = inp.analog, help = this.help = this.assist == 2 ? 1 + .18 * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)) : 1, grip = Math.min(1, this.T.grip || 1) * help, aBase = c.mu * grip * (G + c.aero * v * v / c.mass), aLat = aBase * this.hug;
     // buttons: a tap is a small nudge and holding builds to full lock; cars with a lot of grip build up more gently, so all of them answer alike
-    const q = clamp((v - 9) / 16, 0, 1), calm = Math.sqrt(clamp(19 / aLat, .55, 1)), build = (4.6 - 2.2 * q + 4.2 * q * Math.abs(this.sIn)) * (1 - q + q * calm);
+    const q = clamp((v - 9) / 16, 0, 1), calm = Math.sqrt(clamp(19 / aBase, .55, 1)), build = (4.6 - 2.2 * q + 4.2 * q * Math.abs(this.sIn)) * (1 - q + q * calm);
     const rate = an ? 12 : (tgt && this.sIn * tgt < 0 ? 8 : tgt ? build : 7);
     this.sIn += clamp(tgt - this.sIn, -rate * dt, rate * dt);
     // lining up: with the buttons let go, the car turns itself back along the road instead of running on to one side. Strength follows the Driving help setting
     const L = this.loc, T = this.T, on = [0, .5, 1][this.assist] * clamp((this.vx - 4) / 8, 0, 1) * (1 - Math.min(1, Math.max(this.drift, this.hbv) * 1.6)); let e = this.h - T.dh(L.i, L.f); e = Math.atan2(Math.sin(e), Math.cos(e)); this.sE = this.sIn;
-    if (on > 0 && Math.abs(e) < 1.1) {
-      const edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), turn = v * T.mix(T.k, (L.i + Math.round(v * .12 / T.ds)) % T.n, L.f) * .9 + (edge - e) * 3.2, back = clamp(turn / top, -.8, .8);
-      const out = this.sIn * e > 0 ? clamp((Math.abs(e) - .24) / .32, 0, 1) * clamp((v - 12) / 15, 0, 1) * .7 : 0; // pointing far off the road already: holding the button turns it less and less
-      this.sE = this.sIn * (1 - out * on) + back * on * (1 - Math.abs(this.sIn));
+    let hug = 1; if (on > 0 && Math.abs(e) < 1.1) {
+      const road = v * T.mix(T.k, (L.i + Math.round(v * .12 / T.ds)) % T.n, L.f), edge = -Math.sign(L.d) * .07 * clamp((Math.abs(L.d) - T.hw + 1.8) / 2, 0, 1), top = aLat * .96 / Math.max(v, 6), back = clamp((road * .9 + (edge - e) * 3.2) / top, -.8, .8);
+      // holding a button means "go to that side of the road": the car follows the bend, moves across, and settles near the edge instead of running off it
+      const s = Math.sign(this.sIn), room = T.hw - this.g.half - .5 - s * L.d, go = s * clamp(room * .07, .02, Math.min(.36, 11 / Math.max(v, 1))), move = clamp((go - e) * 4, -.75 * aBase / Math.max(v, 6), .75 * aBase / Math.max(v, 6)), rate = road + move;
+      // and the tyres find the extra grip that the bend needs, so it is not washed wide at speed
+      hug = 1 + (clamp(v * Math.abs(rate) / (aBase * .92), 1, HUG[this.assist]) - 1) * Math.min(1, Math.abs(this.sIn) * 1.6) * on; const side = clamp(rate / top, -1, 1), raw = this.sIn;
+      const p = Math.abs(this.sIn), full = side * p + back * (1 - p); this.sE = raw * (1 - on) + full * on;
     }
+    this.hug += (hug - this.hug) * Math.min(1, dt * (hug > this.hug || this.hbv > .1 ? 16 : 5));
     const lock = Math.min(.56, 2 * this.g.ax * aLat / Math.max(v * v, 1) + .085);
     const beta = v > 6 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0; let st = this.sIn * lock + clamp(beta, -.7, .7) * [.22, .36, .62][this.assist] * (1 - .35 * this.hbv); // handbrake turns: plain lock plus countersteer help
     // normal driving: the wheels follow the way the nose is travelling and add just enough angle for the front tyres' best grip, so they never wash out
@@ -83,7 +88,7 @@ export class CarSim {
     // surface under each wheel
     const rel = this.h - T.dh(L.i, L.f), cr = Math.cos(rel), sr = Math.sin(rel); let muF = 0, muR = 0, dragS = 0, bump = 0;
     for (let k = 0; k < 4; k++) { const lx = k < 2 ? this.g.ax : -this.g.ax, ly = k % 2 ? -this.g.trk : this.g.trk, d = L.d + lx * sr + ly * cr, q = T.surface(L.i, d), S = q == 2 && T.grass ? T.grass : SURF[q]; this.surf[k] = q; if (k < 2) muF += S.mu / 2; else muR += S.mu / 2; dragS += S.drag / 4; bump += S.bump / 4; }
-    if (c.off) { dragS *= .45; bump *= .6; } this.bump = bump; { const sl = Math.max(this.drift, this.hbv), hg = (T.grip || 1) * (this.help || 1) * (1 - (1 - (c.mu0 || c.mu) / c.mu) * sl); muF *= c.mu * hg; muR *= c.mu * 1.10 * hg; } if (c.awd) { const lose = muF < c.mu * .85 ? c.off ? 1.42 : 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
+    if (c.off) { dragS *= .45; bump *= .6; } this.bump = bump; { const sl = Math.max(this.drift, this.hbv), hg = (T.grip || 1) * (this.help || 1) * this.hug * (1 - (1 - (c.mu0 || c.mu) / c.mu) * sl); muF *= c.mu * hg; muR *= c.mu * 1.10 * hg; } if (c.awd) { const lose = muF < c.mu * .85 ? c.off ? 1.42 : 1.22 : 1; muF *= lose; muR *= lose; } // four-wheel drive digs in on loose ground
     // loads
     const down = c.aero * sp * sp, W = m * G, tr = m * this.ax * .43 / wb; const Ff = Math.max(400, W * b / wb + down * .43 - tr), Fr = Math.max(400, W * a / wb + down * .57 + tr);
     // drivetrain
@@ -137,11 +142,18 @@ export class CarSim {
 }
 
 // speed the car can carry at every point of the racing line
-export function speedProfile(T, spec, k) {
+export function speedProfile(T, spec, k, hug = 1) { // hug: extra grip in bends
   const n = T.n, v = new Float32Array(n), mu = spec.mu * .93 * k * (T.grip || 1), ae = spec.aero / spec.mass;
-  for (let i = 0; i < n; i++) { let q = 0; for (let j = -2; j <= 2; j++) q += T.kl[(i + j + n) % n] / 5; const c = Math.abs(q), den = c - mu * ae; v[i] = den > 1e-5 ? Math.min(86, Math.sqrt(mu * G / den)) : 86; }
+  for (let i = 0; i < n; i++) { let q = 0; for (let j = -2; j <= 2; j++) q += T.kl[(i + j + n) % n] / 5; const c = Math.abs(q), den = c - mu * hug * ae; v[i] = den > 1e-5 ? Math.min(86, Math.sqrt(mu * hug * G / den)) : 86; }
   for (let p = 0; p < 3; p++) for (let i = n - 1; i >= 0; i--) { const w = v[(i + 1) % n], dec = (mu * (G + ae * w * w)) * .80 - T.grade[i] * -G; v[i] = Math.min(v[i], Math.sqrt(w * w + 2 * T.ds * dec)); }
   return v;
+}
+
+// the speed a rival aims for: a flat-out lap with this car (its own power, bends taken with the same extra grip as the player), times a skill factor
+export function rivalProfile(T, spec, skill, hug) {
+  const v = speedProfile(T, spec, 1, hug), n = T.n, P = spec.power * 1000 * (spec.riv || .93), o = new Float32Array(n);
+  for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) { const w = v[i], a = Math.min(spec.mu * .8 * (G + spec.aero * w * w / spec.mass), P / spec.mass / Math.max(w, 6)) - spec.drag * w * w / spec.mass - .15 - G * T.grade[i], j = (i + 1) % n; v[j] = Math.min(v[j], Math.sqrt(Math.max(64, w * w + 2 * T.ds * a))); }
+  for (let i = 0; i < n; i++) o[i] = v[i] * skill; return o;
 }
 
 export class Rival {
@@ -164,7 +176,7 @@ export class Rival {
       if (this.launch > 0) { this.launch -= dt * .16; dt_ = lerp(dt_, this.d, clamp(this.launch * 1.1, 0, 1)); }
       const maxLat = Math.min(3.6, .5 + this.v * .09); const vd = clamp((dt_ - this.d) * 1.5, -maxLat, maxLat); this.vd += (vd - this.vd) * Math.min(1, dt * 5); this.d += (this.vd + this.kd) * dt;
       // speed
-      const la = Math.floor(this.v * .06 / T.ds) + 1, tv = this.prof[(i + la) % n] * (adj || 1) * (1 + .012 * Math.sin(t * .23 + this.seed * 3)); const goal = Math.min(tv, lim), P = c.power * 1000 * (c.riv || .93) * clamp(adj || 1, .92, 1.10); let a;
+      const la = Math.floor(this.v * .06 / T.ds) + 1, tv = this.prof[(i + la) % n] * (adj || 1) * (1 + .012 * Math.sin(t * .23 + this.seed * 3)); const goal = Math.min(tv, lim), P = c.power * 1000 * (c.riv || .93) * clamp(adj || 1, .92, 1.30); let a;
       if (goal > this.v) { a = Math.min(c.mu * .80 * (G + c.aero * this.v * this.v / c.mass), P / c.mass / Math.max(this.v, 6)) - c.drag * this.v * this.v / c.mass - .15 - G * T.grade[i]; a = Math.min(a, (goal - this.v) * 6 + .5); this.brk = 0; } else { a = Math.max((goal - this.v) * 6, -c.mu * .92 * (G + c.aero * this.v * this.v / c.mass)); this.brk = a < -3 ? 1 : 0; }
       this.ax += (a - this.ax) * Math.min(1, dt * 10); this.v = Math.max(0, this.v + a * dt);
     }
